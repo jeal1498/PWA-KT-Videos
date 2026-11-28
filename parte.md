@@ -11,7 +11,7 @@
 - Karen confirmó los «Por confirmar» de los copys 36, 37, 38 y 39 (el 39, el 13 nov).
 - Con cara, el rótulo con cédula se sube a y≈620 (`.nametag{top:620px!important}` en el bloque custom) para no tapar los ojos.
 - 41 Cobran la terapia si no voy (vie 4 dic): video 100 % gráfico y sin voz, aprobado el 15 nov y guardado en la rama de la sesión `ccr-5d2398ee-dcl86a` (falta pasarlo a `main`). Zona segura de TikTok (x 60 a 960, y 250 a 1440), centrado, loop (termina en la portada) y textos corregidos por Karen («terapia psicológica»). Recetas en `references/estilo-v2.md` y `loop.sh`.
-- Hooks virales (voz en off de ElevenLabs, Karen sin cara): guiones de `hooks virales/` reescritos a tercera persona (001–028 y los de contenido nuevo 029–040); los diálogos de ejemplo entre comillas se dejaron igual.
+- Hooks virales (voz en off de ElevenLabs, Karen sin cara): guiones de `docs/hooks-virales/fuentes/` reescritos a tercera persona (001–028 y los de contenido nuevo 029–040); los diálogos de ejemplo entre comillas se dejaron igual.
 - Hooks virales: se borraron las 9 carpetas viejas (solo encabezado) del 029 al 037; quedan 40 carpetas, una por número, con el guion completo.
 - Voces de los hooks virales 001 a 030 aprobadas y guardadas en cada carpeta (`voz.mp3` + `words.json`): voz clonada de Karen en Eleven v3, CTA hablado al final, velocidad 1.10x (ffmpeg `atempo`, no gasta créditos). Plan ElevenLabs: Starter.
 - ElevenLabs: la clave `ELEVENLABS_API_KEY` ya tiene permisos de lectura de voces y cuenta; plan Starter (39,781 créditos). La receta de los hooks virales es guion con CTA hablado, Eleven v3 y velocidad 1.10x (`atempo`); el guion 001 quedó recortado a 60 s.
@@ -23,7 +23,7 @@
 - Hooks virales: 005 aprobado y guardado con elementos nuevos (portada «¿La tarea termina en llanto?», 64.2 s, bucle).
 - Hooks virales: 006 aprobado y guardado con elementos nuevos (portada «¿Se lo repites 20 veces?», 64.7 s, bucle; la mochila se cambió por caja de juguetes y escritorio porque ya se usó en el 003).
 - Hooks virales: 007 aprobado y guardado con elementos nuevos (portada «¿Lo sabe en casa y se bloquea?», 64.6 s, bucle).
-- Hooks virales: 008 v2 aprobado y guardado como el 008 (reemplaza a la v1, ilustrada) con el estilo de los videos de referencia (portada «¿Media hora y ni una palabra?», 60.6 s, bucle). Desde ahora es la receta para los siguientes: plantilla en `plantilla-hooks/`, la ilustrada anterior en `plantilla-hooks-v1/`, referencias en `hooks virales/_referencias/`.
+- Hooks virales: 008 v2 aprobado y guardado como el 008 (reemplaza a la v1, ilustrada) con el estilo de los videos de referencia (portada «¿Media hora y ni una palabra?», 60.6 s, bucle). Desde ahora es la receta para los siguientes: plantilla en `plantilla-hooks/`, la ilustrada anterior en `plantilla-hooks-v1/`, referencias en `docs/hooks-virales/_referencias/`.
 - Hooks virales: 009 aprobado y guardado con la receta nueva (portada «¿Dos niños con autismo tan distintos?», 71.6 s, bucle).
 - Hooks virales: 010 aprobado y guardado (portada «¿Tu hijo juega diferente a los demás niños?», 65.8 s, bucle) con la regla nueva de Eduardo: textos ≥40 px (se ve en celular, adultos con lentes).
 - Hooks virales: 008, 009 y 010 rehechos con textos ≥40 px (portadas y videos en bucle regenerados el 28 nov, pedido de Eduardo); 001–007 siguen ilustrados y sin cambio.
@@ -31,9 +31,10 @@
 - Hooks virales: 012 aprobado y guardado (portada «¿Es timidez o algo más?», 66 s, bucle, con leyenda y cierre con datos de Karen).
 - Hooks virales: 013 aprobado y guardado (portada «Tu hijo no tiene que ser igual a los demás», 65 s, bucle).
 - Hooks virales: 014 aprobado y guardado (portada «¿Cambió la rutina y tuvo esa reacción?», 68.6 s, bucle).
+- Repo simplificado (28 nov 2026): raíz con 3 carpetas de mes, `docs/`, `index.html`, `data.json`, `calendario.md`, `parte.md`, `CLAUDE.md` y `README.md`; fuentes de hooks en `docs/hooks-virales/fuentes/NNN/`; sin `web/`, `scripts/`, `tabla-publicacion.md` ni `memory.md` (preferencias en `CLAUDE.md`).
 - Carpetas reorganizadas por mes de subida y numeradas desde 01 en cada mes (el # del calendario es el ID fijo) (`10-26 Octubre/`, `11-26 Noviembre/`, `12-26 Diciembre/`), con los hooks 001–030 dentro; los hooks 031–040 siguen en `hooks virales/` hasta tener fecha.
 - Copys de los hooks 001–030 escritos (SEO, GEO, AEO, hashtags generales); falta que Karen los revise.
-- Calendario: desde el 29 nov, máx. 2 videos al día; hooks 001–030 hasta el 14 dic en el orden de `docs/calendario-hooks.md` (temas alternados). 031–040 entran con su video. Videos 20–33 y 36–40 siguen con fechas vencidas: por decidir.
+- Calendario: desde el 29 nov, máx. 2 videos al día; hooks 001–030 hasta el 14 dic en el orden de `calendario.md` (sección «Orden de publicación de los hooks virales») (temas alternados). 031–040 entran con su video. Videos 20–33 y 36–40 siguen con fechas vencidas: por decidir.
 - Hooks virales: 021 a 030 aprobados y guardados (≈62–72 s, bucle; en 022, 023 y 025 se corrigieron los tiempos por palabra de `words.json`; en 026–030 coincidían).
 - Hooks virales: 015 a 020 aprobados y guardados (portadas «¿Te mira a los ojos? Eso no descarta», «Evita, repite o prefiere estar solo», «Tienes 30 años y apenas lo descubres», «Quieres empezar. No consigues», «Cinco horas en lo que amas», «Dos semanas para entregar»; ≈64–70 s, bucle).
 - Hooks virales (28 nov, Eduardo): regla para todos los hooks nuevos: leyenda fija «Neuropsicóloga Karen Trujillo» durante el video y cierre de texto (sin avatar) con «Karen Trujillo», «Neuropsicóloga · Cancún» (sin «clínica»), cédula 11009616 y web; el video dura 2.1 s más que la voz para que el cierre se lea. Quedó en `references/hooks-virales.md` y en la plantilla `plantilla-hooks/`. Del 008 al 014 ya la llevan.

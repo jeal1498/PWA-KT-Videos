@@ -3,7 +3,7 @@
 # Uso:  guardar.sh <trabajo> <NN> "<Nombre>" "<gancho>" ["<fecha>"]
 #       guardar.sh <lote.tsv>      una línea por video, separada por tabuladores: trabajo  NN  Nombre  gancho  [fecha]
 # Cada <trabajo> lleva final.mp4 (con la portada como primer cuadro), portada.png, copy.md y guion.md.
-# Hace: carpeta «MM-AA Mes/NN - Nombre/» (por mes de subida), fila en calendario.md (Hecho), fila en tabla-publicacion.md, web/ (exportar_web.py),
+# Hace: carpeta «MM-AA Mes/NN - Nombre/» (por mes de subida), fila en calendario.md (Hecho), data.json (exportar_web.py),
 # qc.py --repo de todo el lote (si algo falla, no hace commit) y commit + push.
 set -e
 SK="$(cd "$(dirname "$0")/.." && pwd)"; R="$(cd "$SK/../../.." && pwd)"; PY="python3 -I"
@@ -17,14 +17,13 @@ while IFS=$'\t' read -r W NN NOM G FE; do
     [ -f "$W/${f%%:*}" ] || { echo "✗ falta $W/${f%%:*}"; exit 1; }; cp "$W/${f%%:*}" "$D/${f##*:}"
   done
   $PY "$SK/scripts/calendario.py" fila "$NN" "$D" "$G" ${FE:+"$FE"}
-  $PY "$SK/scripts/calendario.py" tabla "$D"
   CARPETAS+=("$D"); NUMS+=("$NN")
 done < "$LOTE"
 $PY "$SK/scripts/calendario.py" ordenar
-$PY scripts/exportar_web.py
+$PY "$SK/scripts/exportar_web.py"
 $PY "$SK/scripts/calendario.py" revisar
 $PY "$SK/scripts/qc.py" "${CARPETAS[@]}" --repo || { echo "✗ No se guardó: corregir y volver a correr (los archivos ya están copiados)."; exit 1; }
-git add "${CARPETAS[@]}" calendario.md tabla-publicacion.md web
+git add "${CARPETAS[@]}" calendario.md data.json
 git commit -q -m "Videos ${NUMS[*]}: hechos (lote aprobado)
 
 Co-Authored-By: Claude <noreply@anthropic.com>"

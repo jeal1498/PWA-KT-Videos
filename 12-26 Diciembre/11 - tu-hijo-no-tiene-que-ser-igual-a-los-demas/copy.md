@@ -6,7 +6,7 @@
 | Gancho de portada | **Tu hijo no tiene que ser igual a los demás** |
 | Plataformas | Instagram Reels, TikTok, YouTube Shorts, Facebook Reels |
 | Archivos | `video.mp4`, `portada.png` |
-| Relación | Se publica el dom 6 dic 2026 (orden de calendario-hooks.md) |
+| Relación | Se publica el dom 6 dic 2026 |
 
 ## Título (YouTube Shorts)
 

@@ -2,7 +2,6 @@
 """Calendario, tabla de publicación y orden de subida. Se corre desde cualquier carpeta.
   calendario.py fechas [n]                  próximas n fechas libres, marcadas «sin cara» / «con Karen» (alternancia desde el sáb 31 oct 2026)
   calendario.py fila NN "Carpeta" "gancho" ["fecha"]   agrega o reemplaza la fila NN (Hecho, Publicado = No; sin fecha conserva la que tenía)
-  calendario.py tabla "Carpeta"             agrega o reemplaza su fila en tabla-publicacion.md a partir de su copy.md
   calendario.py destino NN "Nombre" ["fecha"]   imprime la carpeta «MM-AA Mes/NN - Nombre» (por mes de subida)
   calendario.py ordenar                     renumera las carpetas desde 01 en cada mes, por fecha de subida (el # del calendario no cambia)
   calendario.py revisar                     avisa si dos videos del mismo tema caen en días seguidos
@@ -10,11 +9,10 @@ La fecha se escribe como en el calendario: «sáb 14 nov 2026 (plan)»."""
 import datetime as dt, os, re, sys, urllib.parse
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), *[".."] * 4))
-CAL, TAB = os.path.join(RAIZ, "calendario.md"), os.path.join(RAIZ, "tabla-publicacion.md")
+CAL = os.path.join(RAIZ, "calendario.md")
 MESES = "ene feb mar abr may jun jul ago sep oct nov dic".split()
 DIAS = "lun mar mié jue vie sáb dom".split()
 INICIO_ALTERNANCIA = dt.date(2026, 10, 31)  # sin cara; al día siguiente, con Karen
-URL = "https://github.com/jeal1498/PWA-KT-Videos/raw/main/"
 
 
 def leer(p): return open(p, encoding="utf-8").read()
@@ -47,7 +45,7 @@ def slug(t):
 def ordenar():
     """Numera las carpetas desde 01 dentro de cada mes, por fecha de subida (y turno). El # del calendario (ID) no cambia."""
     seq = {}
-    hk = os.path.join(RAIZ, "docs", "calendario-hooks.md")
+    hk = CAL
     if os.path.exists(hk):
         for i, l in enumerate(re.findall(r"^\| \w{3} .*?\| (\d{3}) \|", leer(hk), re.M)): seq[l] = i
     filas_ = []
@@ -113,19 +111,6 @@ def seccion(md, titulo):
     return m.group(1).strip() if m else ""
 
 
-def tabla(carpeta):
-    md = leer(os.path.join(RAIZ, carpeta, "copy.md")); br = lambda s: s.replace("\n", "<br>").replace("|", "\\|")
-    tags = seccion(md, "Hashtags")
-    copy = (f"**Instagram/Facebook:**<br>{br(seccion(md, 'Texto para Instagram y Facebook'))}<br><br>{tags}<br><br>"
-            f"**TikTok:**<br>{br(seccion(md, 'Texto para TikTok'))}<br><br>{tags}<br><br>"
-            f"**YouTube Shorts (título):**<br>{br(seccion(md, 'Título'))}")
-    base = os.path.basename(carpeta)
-    nueva = f"| {base} | [Descargar]({URL}{urllib.parse.quote(carpeta)}/video.mp4) | {copy} |\n"
-    t = [l for l in leer(TAB).splitlines(keepends=True) if not l.startswith(f"| {base} |")]
-    i = max([k for k, l in enumerate(t) if re.match(r"\| \d\d - ", l) and l[2:4] < base[:2]] or
-            [max(k for k, l in enumerate(t) if l.startswith("|---"))]) + 1
-    t.insert(i, nueva); escribir(TAB, "".join(t)); print(f"tabla: {carpeta}")
-
 
 def revisar():
     vids = []
@@ -148,4 +133,4 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if not a: sys.exit(__doc__)
     {"fechas": lambda: fechas(int(a[1]) if len(a) > 1 else 6), "fila": lambda: fila(*a[1:5]),
-     "tabla": lambda: tabla(a[1]), "ordenar": ordenar, "destino": lambda: destino(*a[1:4]), "revisar": revisar}[a[0]]()
+     "ordenar": ordenar, "destino": lambda: destino(*a[1:4]), "revisar": revisar}[a[0]]()

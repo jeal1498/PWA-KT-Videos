@@ -6,7 +6,7 @@
 | Gancho de portada | **Inteligente, pero distraído. ¿Y si hay más?** |
 | Plataformas | Instagram Reels, TikTok, YouTube Shorts, Facebook Reels |
 | Archivos | `video.mp4`, `portada.png` |
-| Relación | Se publica el lun 7 dic 2026 (orden de calendario-hooks.md) |
+| Relación | Se publica el lun 7 dic 2026 |
 
 ## Título (YouTube Shorts)
 

@@ -6,7 +6,7 @@
 | Gancho de portada | **¿3 horas jugando y 20 min de tarea no?** |
 | Plataformas | Instagram Reels, TikTok, YouTube Shorts, Facebook Reels |
 | Archivos | `video.mp4`, `portada.png` |
-| Relación | Se publica el sáb 5 dic 2026 (orden de calendario-hooks.md) |
+| Relación | Se publica el sáb 5 dic 2026 |
 
 ## Título (YouTube Shorts)
 

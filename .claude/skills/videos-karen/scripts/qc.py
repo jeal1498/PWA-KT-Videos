@@ -3,7 +3,7 @@
 Uso: python3 -I qc.py <carpeta> [<carpeta> ...] [--repo]
   <carpeta>  la del repo (`NN - Nombre/`: video.mp4, portada.png, copy.md, guion.md) o la de trabajo
              (final.mp4, portada.png, copy.md, guion.txt). Un video es «v2» si su nombre o su guion dice «v2» o tiene voz.mp3.
-  --repo     revisa además calendario.md, tabla-publicacion.md, web/data.json y los archivos de más de 95 MB.
+  --repo     revisa además calendario.md, data.json y los archivos de más de 95 MB.
 Revisa: mp4 (1080x1920, 30 fps, audio, <95 MB, −16 LUFS, portada como primer cuadro, tramos quietos), portada
 (v2: nada fuera de y=300–1620), guion (palabras, tags, no abrir con [pause]), copy (secciones, web, aviso, huecos
 sin llenar, frases prohibidas, rayas largas, título ≤100) y, con --repo, que todo esté dado de alta."""
@@ -90,15 +90,14 @@ def copy(t):
 
 def repo(carpetas):
     print("Repo")
-    cal, tab = leer(os.path.join(RAIZ, "calendario.md")), leer(os.path.join(RAIZ, "tabla-publicacion.md"))
-    web = json.load(open(os.path.join(RAIZ, "web", "data.json"), encoding="utf-8"))
+    cal = leer(os.path.join(RAIZ, "calendario.md"))
+    web = json.load(open(os.path.join(RAIZ, "data.json"), encoding="utf-8"))
     for d in carpetas:
         nom = os.path.basename(os.path.normpath(d)); nn = nom[:2]
         if not re.match(r"\d\d - ", nom): continue
-        (ok if re.search(rf"^\| {nn} \| \[{re.escape(nom)}\]", cal, re.M) else no)(f"{nn} en calendario.md")
-        (ok if f"| {nom}" in tab else no)(f"{nn} en tabla-publicacion.md")
+        (ok if re.search(rf"^\| {nn} \| \[(?:[^\]]*/)?{re.escape(nom)}\]", cal, re.M) else no)(f"{nn} en calendario.md")
         e = next((x for x in web if x["n"] == nn), None)
-        (ok if e and e.get("v") and e.get("ig") else no)(f"{nn} en web/data.json (correr exportar_web.py)")
+        (ok if e and e.get("v") and e.get("ig") else no)(f"{nn} en data.json (correr exportar_web.py)")
     rutas = [os.path.join(RAIZ, f) for f in sh("git", "-C", RAIZ, "ls-files", "-z").stdout.split("\0") if f]
     grandes = [r for r in rutas if os.path.exists(r) and os.path.getsize(r) > 95 * 1048576]
     no(f"archivos de más de 95 MB: {grandes}") if grandes else ok("ningún archivo pasa de 95 MB")

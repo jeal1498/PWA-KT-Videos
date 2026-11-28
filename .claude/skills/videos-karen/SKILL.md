@@ -31,7 +31,7 @@ Mandar con `SendUserFile` en un solo mensaje: los `prueba-720.mp4`, las portadas
 
 ## Guardar (con el lote aprobado)
 - Fechas: `python3 -I $SK/scripts/calendario.py fechas 10` propone días libres con la alternancia (un día **sin cara**, otro **con Karen**). Las v2 van en días «sin cara». No poner seguidos videos del mismo tema.
-- `bash $SK/scripts/guardar.sh lote.tsv` (una línea por video: `trabajo⇥NN⇥Nombre⇥gancho⇥fecha`). Copia todo a `NN - Nombre/`, actualiza `calendario.md`, `tabla-publicacion.md` y `web/`, corre `qc.py --repo` y hace **un solo commit** y push. Si el QC falla, no hay commit.
+- `bash $SK/scripts/guardar.sh lote.tsv` (una línea por video: `trabajo⇥NN⇥Nombre⇥gancho⇥fecha`). Copia todo a `MM-AA Mes/NN - Nombre/`, actualiza `calendario.md` y `data.json`, corre `qc.py --repo` y hace **un solo commit** y push. Si el QC falla, no hay commit.
 - Actualizar `docs/pendientes.md` (avance de las v2, siguiente número) en el mismo push o justo después.
 - «Hecho» no es «Publicado»: «Publicado» solo lo marcan Karen o Eduardo.
 
@@ -41,7 +41,7 @@ El mismo esquema de lote: su guion entra en la aprobación 1 y el video editado 
 ## Estilo con cara aprobado (36)
 Subtítulos palabra por palabra, layout dividido (gráficos arriba, Karen abajo), escenario animado por bloques, silencios recortados (`recortar.py`) y color grading (`color.sh`). Pasos, ejemplo y trampas en `references/con-cara.md`; revisar cuadro por cuadro (`--vistazo 1`) antes de entregar.
 
-## Hooks virales (carpeta `hooks virales/`)
+## Hooks virales (fuentes en `docs/hooks-virales/fuentes/NNN/`)
 Sin Karen: voz en off y gráficos a pantalla completa, con la instrucción obligatoria de Eduardo (acciones por bloque, ≤4 palabras, analogías literales, escala, persistencia, sincronía, zonas seguras, escenas modulares): leer `references/hooks-virales.md`. Desde el 008 v2 (27 nov 2026), el estilo vigente es el de los videos de referencia (`hooks virales/_referencias/`): cuadrícula, línea de tiempo con pasos, subtítulo arriba con palabra clave resaltada y tarjetas tipo app. Plantilla en `plantilla-hooks/` (`nuevo-hook.sh`, `previa-hook.sh`); la ilustrada anterior está en `plantilla-hooks-v1/`.
 
 ## Reglas que no cambian
@@ -52,4 +52,4 @@ Sin Karen: voz en off y gráficos a pantalla completa, con la instrucción oblig
 - Una v2 lleva su propio número y su `guion.md` dice de qué video viene; no publicarla seguida de su original.
 
 ## Aprender sobre la marcha
-Al cerrar cada lote, agregar en una línea lo nuevo: preferencias de Karen o Eduardo en `memory.md` y trucos técnicos en `references/estilo-v2.md` o `con-cara.md`. Sin fechas ni historia: lo viejo ya está en `docs/historia/`. Si algo se volvió mecánico, convertirlo en script o en una revisión de `qc.py`.
+Al cerrar cada lote, agregar en una línea lo nuevo: preferencias de Karen o Eduardo en la sección «Preferencias» de `CLAUDE.md` y trucos técnicos en `references/estilo-v2.md` o `con-cara.md`. Sin fechas ni historia: lo viejo ya está en `docs/historia.md`. Si algo se volvió mecánico, convertirlo en script o en una revisión de `qc.py`.
