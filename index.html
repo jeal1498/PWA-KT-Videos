@@ -205,8 +205,8 @@
     for (var i = 0; i < total; i++) {
       var d = new Date(Date.UTC(y, m, 1 - lead + i)), yy = d.getUTCFullYear(), mm = d.getUTCMonth(), dd = d.getUTCDate();
       var k = key(yy, mm, dd), out = mm !== m, items = porDia[k] || [];
-      var chips = items.map(function (v) { return '<span class="chip ' + ESTADO[v.e][1] + (v.propuesta ? ' prop' : '') + '">' + v.n + '</span>'; }).join('');
-      var lab = dd + ' de ' + NOM_MES[mm] + (items.length ? ', video ' + items.map(function (v) { return v.n; }).join(' y ') : ', sin video');
+      var chips = items.map(function (v) { return '<span class="chip ' + ESTADO[v.e][1] + (v.propuesta ? ' prop' : '') + '">' + (v.d || v.n) + '</span>'; }).join('');
+      var lab = dd + ' de ' + NOM_MES[mm] + (items.length ? ', video ' + items.map(function (v) { return v.d || v.n; }).join(' y ') : ', sin video');
       h += '<button class="day' + (out ? ' out' : '') + (k === HOY ? ' hoy' : '') + (k === sel ? ' sel' : '') + '" data-k="' + k + '" aria-label="' + lab + '"><span class="n">' + dd + '</span><span class="chips">' + chips + '</span></button>';
     }
     return h + '</div></div>';
@@ -214,9 +214,9 @@
   function pintarMeses() { pager.innerHTML = MESES.map(function (x) { return armarMes(x[0], x[1]); }).join(''); }
 
   function miniatura(v) {
-    var img = v.th ? '<img alt="Portada del video ' + v.n + '" src="' + esc(v.th) + '">' : v.n;
+    var img = v.th ? '<img alt="Portada del video ' + (v.d || v.n) + '" src="' + esc(v.th) + '">' : (v.d || v.n);
     if (!v.v) return '<div class="thumb sinplay">' + img + '</div>';
-    return '<button class="thumb" data-play="' + v.n + '" aria-label="Reproducir el video ' + v.n + '">' + img +
+    return '<button class="thumb" data-play="' + v.n + '" aria-label="Reproducir el video ' + (v.d || v.n) + '">' + img +
       '<span class="play"><i><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l15-8.5z" fill="#2E2545"/></svg></i></span></button>';
   }
   function textoPlat(v, plat) {
@@ -231,8 +231,8 @@
   function tarjeta(v, k) {
     var e = ESTADO[v.e];
     var nota = v.p ? 'Publicado el ' + fechaLarga(v.p).corta + '.' : (v.propuesta && v.f ? 'Fecha propuesta: Karen puede cambiarla.' : '');
-    var nombre = 'karen-' + v.n + '-' + v.t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.mp4';
-    var h = '<article class="card" data-n="' + v.n + '"><div class="row">' + miniatura(v) + '<div class="info"><h5>' + v.n + ' · ' + esc(v.t) + '</h5>' +
+    var nombre = 'karen-' + (v.d || v.n) + '-' + v.t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.mp4';
+    var h = '<article class="card" data-n="' + v.n + '"><div class="row">' + miniatura(v) + '<div class="info"><h5>' + (v.d || v.n) + ' · ' + esc(v.t) + '</h5>' +
       '<div class="meta"><span class="pill ' + e[1] + '">' + e[0] + '</span>' + (v.propuesta ? '<span class="pill n prop">Fecha propuesta</span>' : '') + '</div>' +
       (v.gancho ? '<p class="gancho">Portada: <b>' + esc(v.gancho) + '</b></p>' : '') +
       (nota ? '<p class="nota">' + nota + '</p>' : '') + (v.relacion ? '<p class="nota">' + esc(v.relacion) + '</p>' : '') + '</div></div>';
@@ -302,7 +302,7 @@
     var pl = e.target.closest('[data-play]');
     if (pl) {
       var v = VIDEOS.filter(function (x) { return x.n === pl.getAttribute('data-play'); })[0];
-      ultimo = pl; document.getElementById('m-tit').textContent = v.n + ' · ' + v.t;
+      ultimo = pl; document.getElementById('m-tit').textContent = (v.d || v.n) + ' · ' + v.t;
       mv.src = v.v; modal.hidden = false;
       var pr = mv.play(); if (pr && pr.catch) pr.catch(function () {});
       document.getElementById('m-x').focus(); return;

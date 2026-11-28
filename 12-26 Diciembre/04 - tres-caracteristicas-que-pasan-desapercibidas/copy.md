@@ -6,7 +6,7 @@
 | Gancho de portada | **Tres características que pasan desapercibidas** |
 | Plataformas | Instagram Reels, TikTok, YouTube Shorts, Facebook Reels |
 | Archivos | `video.mp4`, `portada.png` |
-| Relación | Se publica el mié 2 dic 2026, en el orden de `docs/calendario-hooks.md` |
+| Relación | Se publica el mié 2 dic 2026 (orden de calendario-hooks.md) |
 
 ## Título (YouTube Shorts)
 

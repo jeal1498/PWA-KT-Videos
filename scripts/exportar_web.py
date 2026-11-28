@@ -44,9 +44,8 @@ def main():
             continue
         base = os.path.basename(carpeta)
         titulo_v = base.split(" - ", 1)[1]
-        g = os.path.join(d, "guión.md")
-        if len(num) == 3 and os.path.exists(g):
-            titulo_v = open(g, encoding="utf-8").readline().lstrip("# ").strip()
+        if len(num) == 3:
+            titulo_v = gancho
         md = open(os.path.join(d, "copy.md"), encoding="utf-8").read() if os.path.exists(os.path.join(d, "copy.md")) else ""
         rel = re.search(r"\|\s*Relación\s*\|\s*(.*?)\s*\|", md)
         estado = "pub" if re.match(r"\W*S[ií]\b", pub) else ("listo" if re.search(r"Hecho|Entregado", hecho) else "proceso")
@@ -57,7 +56,7 @@ def main():
             th = f"web/t/{num}.jpg"
         vid = os.path.join(d, "video.mp4")
         out.append(dict(
-            n=num, t=titulo_v, gancho=gancho, f=fecha(fe), propuesta="propuesta" in fe.lower(),
+            n=num, d=re.match(r"\d+", base).group(0), t=titulo_v, gancho=gancho, f=fecha(fe), propuesta="propuesta" in fe.lower(),
             e=estado, p=fecha(pub) if estado == "pub" else None, th=th,
             v=urllib.parse.quote(carpeta, safe="/") + "/video.mp4" if os.path.exists(vid) else None,
             mb=round(os.path.getsize(vid) / 1048576, 1) if os.path.exists(vid) else None,

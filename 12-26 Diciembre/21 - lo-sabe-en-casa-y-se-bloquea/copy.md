@@ -6,7 +6,7 @@
 | Gancho de portada | **¿Lo sabe en casa y se bloquea?** |
 | Plataformas | Instagram Reels, TikTok, YouTube Shorts, Facebook Reels |
 | Archivos | `video.mp4`, `portada.png` |
-| Relación | Se publica el vie 11 dic 2026, en el orden de `docs/calendario-hooks.md` |
+| Relación | Se publica el vie 11 dic 2026 (orden de calendario-hooks.md) |
 
 ## Título (YouTube Shorts)
 
