@@ -3,7 +3,7 @@
 # Uso:  guardar.sh <trabajo> <NN> "<Nombre>" "<gancho>" ["<fecha>"]
 #       guardar.sh <lote.tsv>      una línea por video, separada por tabuladores: trabajo  NN  Nombre  gancho  [fecha]
 # Cada <trabajo> lleva final.mp4 (con la portada como primer cuadro), portada.png, copy.md y guion.md.
-# Hace: carpeta «NN - Nombre/», fila en calendario.md (Hecho), fila en tabla-publicacion.md, web/ (exportar_web.py),
+# Hace: carpeta «MM-AA Mes/NN - Nombre/» (por mes de subida), fila en calendario.md (Hecho), fila en tabla-publicacion.md, web/ (exportar_web.py),
 # qc.py --repo de todo el lote (si algo falla, no hace commit) y commit + push.
 set -e
 SK="$(cd "$(dirname "$0")/.." && pwd)"; R="$(cd "$SK/../../.." && pwd)"; PY="python3 -I"
@@ -12,7 +12,7 @@ cd "$R"; git pull -q --rebase origin "$(git branch --show-current)" || true
 CARPETAS=(); NUMS=()
 while IFS=$'\t' read -r W NN NOM G FE; do
   [ -z "$W" ] && continue
-  D="$NN - $NOM"; mkdir -p "$D"
+  D="$($PY "$SK/scripts/calendario.py" destino "$NN" "$NOM" ${FE:+"$FE"})"; mkdir -p "$D"
   for f in final.mp4:video.mp4 portada.png:portada.png copy.md:copy.md guion.md:guion.md; do
     [ -f "$W/${f%%:*}" ] || { echo "✗ falta $W/${f%%:*}"; exit 1; }; cp "$W/${f%%:*}" "$D/${f##*:}"
   done

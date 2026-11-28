@@ -3,6 +3,7 @@
   calendario.py fechas [n]                  próximas n fechas libres, marcadas «sin cara» / «con Karen» (alternancia desde el sáb 31 oct 2026)
   calendario.py fila NN "Carpeta" "gancho" ["fecha"]   agrega o reemplaza la fila NN (Hecho, Publicado = No; sin fecha conserva la que tenía)
   calendario.py tabla "Carpeta"             agrega o reemplaza su fila en tabla-publicacion.md a partir de su copy.md
+  calendario.py destino NN "Nombre" ["fecha"]   imprime la carpeta «MM-AA Mes/NN - Nombre» (por mes de subida)
   calendario.py revisar                     avisa si dos videos del mismo tema caen en días seguidos
 La fecha se escribe como en el calendario: «sáb 14 nov 2026 (plan)»."""
 import datetime as dt, os, re, sys, urllib.parse
@@ -23,6 +24,17 @@ def fecha(txt):
     m = re.search(r"(\d{1,2})\s+(" + "|".join(MESES) + r")[a-z]*\s*(\d{4})?", txt or "")
     if not m: return None
     return dt.date(int(m.group(3) or 2026), MESES.index(m.group(2)) + 1, int(m.group(1)))
+
+
+NOMBRES_MES = "Enero Febrero Marzo Abril Mayo Junio Julio Agosto Septiembre Octubre Noviembre Diciembre".split()
+def mes_carpeta(d): return f"{d.month:02d}-{d.year % 100} {NOMBRES_MES[d.month - 1]}"
+
+
+def destino(nn, nombre, fe=None):
+    """Carpeta final «MM-AA Mes/NN - Nombre» según la fecha (la dada o la que ya tiene la fila); sin fecha, «Sin fecha/»."""
+    viejo = next((c for n, _, c in filas() if n == nn), None)
+    d = fecha(fe or (viejo[3] if viejo else ""))
+    print(f"{mes_carpeta(d) if d else 'Sin fecha'}/{nn} - {nombre}")
 
 
 def bonita(d): return f"{DIAS[d.weekday()]} {d.day} {MESES[d.month - 1]} {d.year}"
@@ -66,9 +78,10 @@ def tabla(carpeta):
     copy = (f"**Instagram/Facebook:**<br>{br(seccion(md, 'Texto para Instagram y Facebook'))}<br><br>{tags}<br><br>"
             f"**TikTok:**<br>{br(seccion(md, 'Texto para TikTok'))}<br><br>{tags}<br><br>"
             f"**YouTube Shorts (título):**<br>{br(seccion(md, 'Título'))}")
-    nueva = f"| {carpeta} | [Descargar]({URL}{urllib.parse.quote(carpeta)}/video.mp4) | {copy} |\n"
-    t = [l for l in leer(TAB).splitlines(keepends=True) if not l.startswith(f"| {carpeta} |")]
-    i = max([k for k, l in enumerate(t) if re.match(r"\| \d\d - ", l) and l[2:4] < carpeta[:2]] or
+    base = os.path.basename(carpeta)
+    nueva = f"| {base} | [Descargar]({URL}{urllib.parse.quote(carpeta)}/video.mp4) | {copy} |\n"
+    t = [l for l in leer(TAB).splitlines(keepends=True) if not l.startswith(f"| {base} |")]
+    i = max([k for k, l in enumerate(t) if re.match(r"\| \d\d - ", l) and l[2:4] < base[:2]] or
             [max(k for k, l in enumerate(t) if l.startswith("|---"))]) + 1
     t.insert(i, nueva); escribir(TAB, "".join(t)); print(f"tabla: {carpeta}")
 
@@ -94,4 +107,4 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if not a: sys.exit(__doc__)
     {"fechas": lambda: fechas(int(a[1]) if len(a) > 1 else 6), "fila": lambda: fila(*a[1:5]),
-     "tabla": lambda: tabla(a[1]), "revisar": revisar}[a[0]]()
+     "tabla": lambda: tabla(a[1]), "destino": lambda: destino(*a[1:4]), "revisar": revisar}[a[0]]()

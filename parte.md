@@ -31,6 +31,7 @@
 - Hooks virales: 012 aprobado y guardado (portada «¿Es timidez o algo más?», 66 s, bucle, con leyenda y cierre con datos de Karen).
 - Hooks virales: 013 aprobado y guardado (portada «Tu hijo no tiene que ser igual a los demás», 65 s, bucle).
 - Hooks virales: 014 aprobado y guardado (portada «¿Cambió la rutina y tuvo esa reacción?», 68.6 s, bucle).
+- Carpetas reorganizadas por mes de subida (`10-26 Octubre/`, `11-26 Noviembre/`, `12-26 Diciembre/`), con los hooks 001–030 dentro; los hooks 031–040 siguen en `hooks virales/` hasta tener fecha.
 - Copys de los hooks 001–030 escritos (SEO, GEO, AEO, hashtags generales); falta que Karen los revise.
 - Calendario: desde el 29 nov, máx. 2 videos al día; hooks 001–030 hasta el 14 dic en el orden de `docs/calendario-hooks.md` (temas alternados). 031–040 entran con su video. Videos 20–33 y 36–40 siguen con fechas vencidas: por decidir.
 - Hooks virales: 021 a 030 aprobados y guardados (≈62–72 s, bucle; en 022, 023 y 025 se corrigieron los tiempos por palabra de `words.json`; en 026–030 coincidían).

@@ -42,9 +42,10 @@ def main():
         d = os.path.join(RAIZ, carpeta)
         if not os.path.isdir(d):
             continue
-        titulo_v = carpeta.split(" - ", 1)[1]
+        base = os.path.basename(carpeta)
+        titulo_v = base.split(" - ", 1)[1]
         g = os.path.join(d, "guión.md")
-        if carpeta.startswith("hooks virales/") and os.path.exists(g):
+        if re.match(r"\d{3} - ", base) and os.path.exists(g):
             titulo_v = open(g, encoding="utf-8").readline().lstrip("# ").strip()
         md = open(os.path.join(d, "copy.md"), encoding="utf-8").read() if os.path.exists(os.path.join(d, "copy.md")) else ""
         rel = re.search(r"\|\s*Relación\s*\|\s*(.*?)\s*\|", md)
