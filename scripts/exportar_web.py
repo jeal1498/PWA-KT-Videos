@@ -33,7 +33,7 @@ def main():
     os.makedirs(os.path.join(RAIZ, "web", "t"), exist_ok=True)
     out = []
     for linea in open(os.path.join(RAIZ, "calendario.md"), encoding="utf-8"):
-        m = re.match(r"\|\s*(\d\d)\s*\|\s*\[([^\]]+)\]", linea)
+        m = re.match(r"\|\s*(\d{2,3})\s*\|\s*\[([^\]]+)\]", linea)
         if not m:
             continue
         c = [x.strip() for x in linea.strip().strip("|").split("|")]
@@ -42,6 +42,10 @@ def main():
         d = os.path.join(RAIZ, carpeta)
         if not os.path.isdir(d):
             continue
+        titulo_v = carpeta.split(" - ", 1)[1]
+        g = os.path.join(d, "guión.md")
+        if carpeta.startswith("hooks virales/") and os.path.exists(g):
+            titulo_v = open(g, encoding="utf-8").readline().lstrip("# ").strip()
         md = open(os.path.join(d, "copy.md"), encoding="utf-8").read() if os.path.exists(os.path.join(d, "copy.md")) else ""
         rel = re.search(r"\|\s*Relación\s*\|\s*(.*?)\s*\|", md)
         estado = "pub" if re.match(r"\W*S[ií]\b", pub) else ("listo" if re.search(r"Hecho|Entregado", hecho) else "proceso")
@@ -52,9 +56,9 @@ def main():
             th = f"web/t/{num}.jpg"
         vid = os.path.join(d, "video.mp4")
         out.append(dict(
-            n=num, t=carpeta.split(" - ", 1)[1], gancho=gancho, f=fecha(fe), propuesta="propuesta" in fe.lower(),
+            n=num, t=titulo_v, gancho=gancho, f=fecha(fe), propuesta="propuesta" in fe.lower(),
             e=estado, p=fecha(pub) if estado == "pub" else None, th=th,
-            v=urllib.parse.quote(carpeta) + "/video.mp4" if os.path.exists(vid) else None,
+            v=urllib.parse.quote(carpeta, safe="/") + "/video.mp4" if os.path.exists(vid) else None,
             mb=round(os.path.getsize(vid) / 1048576, 1) if os.path.exists(vid) else None,
             titulo=seccion(md, "Título"), ig=seccion(md, "Texto para Instagram y Facebook"), tiktok=seccion(md, "Texto para TikTok"),
             tags=seccion(md, "Hashtags"), relacion=rel.group(1) if rel else None, confirmar=seccion(md, "Por confirmar con Karen")))
