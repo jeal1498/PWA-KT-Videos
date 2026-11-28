@@ -15,7 +15,7 @@ Cada video vive en la carpeta de su mes de subida: `MM-AA Mes/NN - Nombre/`.
 | `scripts/` | `exportar_web.py`. |
 | `.claude/skills/` | Skills `guiones-karen`, `videos-karen` y `parte`. |
 
-Dentro de cada carpeta de video: `video.mp4` (con la portada como primer cuadro), `portada.png`, `copy.md` y `guion.md`. Los hooks traen además `voz.mp3`, `words.json` y `graficos/`. `NN` es el orden de subida.
+Dentro de cada carpeta de video: `video.mp4` (con la portada como primer cuadro), `portada.png`, `copy.md` y `guion.md`. Los hooks traen además `voz.mp3`, `words.json` y `graficos/`. `NN` es el orden de subida dentro del mes (desde 01); el `#` de `calendario.md` es el ID fijo de cada video (los hooks, 001 a 040), que no cambia. `calendario.py ordenar` renumera las carpetas.
 
 ## Calendario y estado
 

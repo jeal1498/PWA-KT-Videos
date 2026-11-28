@@ -4,6 +4,7 @@
   calendario.py fila NN "Carpeta" "gancho" ["fecha"]   agrega o reemplaza la fila NN (Hecho, Publicado = No; sin fecha conserva la que tenía)
   calendario.py tabla "Carpeta"             agrega o reemplaza su fila en tabla-publicacion.md a partir de su copy.md
   calendario.py destino NN "Nombre" ["fecha"]   imprime la carpeta «MM-AA Mes/NN - Nombre» (por mes de subida)
+  calendario.py ordenar                     renumera las carpetas desde 01 en cada mes, por fecha de subida (el # del calendario no cambia)
   calendario.py revisar                     avisa si dos videos del mismo tema caen en días seguidos
 La fecha se escribe como en el calendario: «sáb 14 nov 2026 (plan)»."""
 import datetime as dt, os, re, sys, urllib.parse
@@ -35,6 +36,46 @@ def destino(nn, nombre, fe=None):
     viejo = next((c for n, _, c in filas() if n == nn), None)
     d = fecha(fe or (viejo[3] if viejo else ""))
     print(f"{mes_carpeta(d) if d else 'Sin fecha'}/{nn} - {nombre}")
+
+
+def slug(t):
+    import unicodedata
+    t = unicodedata.normalize("NFD", t.lower()); t = "".join(c for c in t if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9]+", "-", t).strip("-")[:60].rstrip("-")
+
+
+def ordenar():
+    """Numera las carpetas desde 01 dentro de cada mes, por fecha de subida (y turno). El # del calendario (ID) no cambia."""
+    seq = {}
+    hk = os.path.join(RAIZ, "docs", "calendario-hooks.md")
+    if os.path.exists(hk):
+        for i, l in enumerate(re.findall(r"^\| \w{3} .*?\| (\d{3}) \|", leer(hk), re.M)): seq[l] = i
+    filas_ = []
+    for l in leer(CAL).splitlines():
+        m = re.match(r"\|\s*(\d{2,3})\s*\|\s*\[([^\]]+)\]", l)
+        if not m: continue
+        c = [x.strip() for x in l.strip().strip("|").split("|")]; d = fecha(c[3])
+        if d and os.path.isdir(os.path.join(RAIZ, m.group(2))): filas_.append((m.group(1), m.group(2), d, c[2]))
+    por_mes = {}
+    for id_, ruta, d, g in filas_: por_mes.setdefault(mes_carpeta(d), []).append((d, len(id_) == 3, seq.get(id_, int(id_)), id_, ruta, g))
+    cambios = {}
+    for mes, lst in por_mes.items():
+        for k, (d, h, o, id_, ruta, g) in enumerate(sorted(lst), 1):
+            nombre = os.path.basename(ruta).split(" - ", 1)[1]
+            if h: nombre = slug(g) or nombre
+            cambios[ruta] = (f"{mes}/{k:02d} - {nombre}", os.path.basename(ruta))
+    tmp = {}
+    for ruta, (nuevo, _) in cambios.items():
+        if ruta != nuevo:
+            t = os.path.join(RAIZ, os.path.dirname(ruta), f".tmp-{abs(hash(ruta))}"); os.rename(os.path.join(RAIZ, ruta), t); tmp[nuevo] = t
+    for nuevo, t in tmp.items(): os.rename(t, os.path.join(RAIZ, nuevo))
+    cal, tab = leer(CAL), leer(TAB)
+    for ruta, (nuevo, viejo_base) in cambios.items():
+        if ruta == nuevo: continue
+        cal = cal.replace(f"[{ruta}](./{urllib.parse.quote(ruta)}/)", f"[{nuevo}](./{urllib.parse.quote(nuevo)}/)")
+        tab = tab.replace("/main/" + urllib.parse.quote(ruta) + "/", "/main/" + urllib.parse.quote(nuevo) + "/")
+        tab = re.sub(r"^\| " + re.escape(viejo_base) + r"(?= )", "| " + os.path.basename(nuevo), tab, flags=re.M)
+    escribir(CAL, cal); escribir(TAB, tab); print(f"ordenar: {sum(1 for r,(n,_) in cambios.items() if r != n)} carpetas renumeradas")
 
 
 def bonita(d): return f"{DIAS[d.weekday()]} {d.day} {MESES[d.month - 1]} {d.year}"
@@ -107,4 +148,4 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if not a: sys.exit(__doc__)
     {"fechas": lambda: fechas(int(a[1]) if len(a) > 1 else 6), "fila": lambda: fila(*a[1:5]),
-     "tabla": lambda: tabla(a[1]), "destino": lambda: destino(*a[1:4]), "revisar": revisar}[a[0]]()
+     "tabla": lambda: tabla(a[1]), "ordenar": ordenar, "destino": lambda: destino(*a[1:4]), "revisar": revisar}[a[0]]()

@@ -20,6 +20,7 @@ while IFS=$'\t' read -r W NN NOM G FE; do
   $PY "$SK/scripts/calendario.py" tabla "$D"
   CARPETAS+=("$D"); NUMS+=("$NN")
 done < "$LOTE"
+$PY "$SK/scripts/calendario.py" ordenar
 $PY scripts/exportar_web.py
 $PY "$SK/scripts/calendario.py" revisar
 $PY "$SK/scripts/qc.py" "${CARPETAS[@]}" --repo || { echo "✗ No se guardó: corregir y volver a correr (los archivos ya están copiados)."; exit 1; }
