@@ -31,7 +31,7 @@
 - Hooks virales: 012 aprobado y guardado (portada «¿Es timidez o algo más?», 66 s, bucle, con leyenda y cierre con datos de Karen).
 - Hooks virales: 013 aprobado y guardado (portada «Tu hijo no tiene que ser igual a los demás», 65 s, bucle).
 - Hooks virales: 014 aprobado y guardado (portada «¿Cambió la rutina y tuvo esa reacción?», 68.6 s, bucle).
-- Hooks virales: 021 a 025 aprobados y guardados (≈62–72 s, bucle; en 022, 023 y 025 se corrigieron los tiempos por palabra de `words.json`).
+- Hooks virales: 021 a 030 aprobados y guardados (≈62–72 s, bucle; en 022, 023 y 025 se corrigieron los tiempos por palabra de `words.json`; en 026–030 coincidían).
 - Hooks virales: 015 a 020 aprobados y guardados (portadas «¿Te mira a los ojos? Eso no descarta», «Evita, repite o prefiere estar solo», «Tienes 30 años y apenas lo descubres», «Quieres empezar. No consigues», «Cinco horas en lo que amas», «Dos semanas para entregar»; ≈64–70 s, bucle).
 - Hooks virales (28 nov, Eduardo): regla para todos los hooks nuevos: leyenda fija «Neuropsicóloga Karen Trujillo» durante el video y cierre de texto (sin avatar) con «Karen Trujillo», «Neuropsicóloga · Cancún» (sin «clínica»), cédula 11009616 y web; el video dura 2.1 s más que la voz para que el cierre se lea. Quedó en `references/hooks-virales.md` y en la plantilla `plantilla-hooks/`. Del 008 al 014 ya la llevan.
 - Todo cambio a `parte.md` se guarda directo en `main` (Karen).
@@ -43,8 +43,8 @@
 - Pasar el 41 de la rama de la sesión a `main`.
 
 - Hooks virales 031 a 040: generar la voz con la receta cuando haya créditos (Starter no alcanzó para los 40; Eduardo los dejó pendientes).
-- Hooks virales 026 a 040: antes de animar, comparar la duración de `voz.mp3` con el fin de `words.json` (en 023 y 025 había ≈1.4 s de desfase); si pasa, corregir con una transcripción nueva.
-- Hooks virales: faltan los gráficos del 026 al 040 (receta del 008 v2: estilo de referencias, textos ≥40 px, leyenda fija y cierre con datos de Karen). Del 001 al 007 se quedan como están (estilo ilustrado), decidió Eduardo el 27 nov. Con 1.10x, 25 de las 30 voces pasan de 60 s (hasta 71 s en el 009): decidir si se recortan guiones.
+- Hooks virales 031 a 040: antes de animar, comparar la duración de `voz.mp3` con el fin de `words.json` (en 023 y 025 había ≈1.4 s de desfase); si pasa, corregir con una transcripción nueva.
+- Hooks virales: faltan los gráficos del 031 al 040 (receta del 008 v2: estilo de referencias, textos ≥40 px, leyenda fija y cierre con datos de Karen). Del 001 al 007 se quedan como están (estilo ilustrado), decidió Eduardo el 27 nov. Con 1.10x, 25 de las 30 voces pasan de 60 s (hasta 71 s en el 009): decidir si se recortan guiones.
 
 ## ✗ No tocar
 - Diagnosticar o decir que algo «cura»: el contenido orienta, no diagnostica.

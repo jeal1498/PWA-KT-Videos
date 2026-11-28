@@ -1,0 +1,254 @@
+<!doctype html><html><head><meta charset="utf-8"><title>008 v2 gráficos</title>
+<style>
+@font-face{font-family:Outfit;src:url(Outfit-700-latin.woff2);font-weight:700}
+@font-face{font-family:'Maven Pro';src:url(MavenPro-700-latin.woff2);font-weight:700}
+:root{--ink:#2E2545;--lav:#C6BCE2;--lav2:#E7E1F4;--rosa:#F9DEE3;--arena:#F5E7D6;--bg:#F7F4FA;--mute:#8E86A6;--ok:#1E9E6A;--red:#C0392B}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1920px;overflow:hidden;position:relative;font-family:'Maven Pro',sans-serif;color:var(--ink);
+ background-color:var(--bg);background-image:linear-gradient(rgba(198,188,226,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(198,188,226,.28) 1px,transparent 1px);background-size:40px 40px}
+.abs{position:absolute}
+/* línea de tiempo */
+#tl{left:98px;top:0;width:4px;height:1920px;background:#DDD5EE}
+#tlTop{left:98px;top:0;width:4px;height:540px;background:var(--ink)}
+#ticks{left:92px;top:0;width:16px;height:4000px}
+#ticks i{position:absolute;left:4px;width:8px;height:3px;background:#C9C0DE}
+#av{left:68px;top:528px;width:64px;height:64px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px var(--bg)}
+.chip{left:150px;top:540px;height:44px;border-radius:22px;background:var(--ink);color:#fff;font:700 27px/44px 'Maven Pro';padding:0 22px 0 8px;white-space:nowrap;opacity:0;display:flex;align-items:center;gap:12px}
+.chip b{display:inline-block;width:46px;height:30px;line-height:30px;border-radius:15px;background:var(--lav);color:var(--ink);text-align:center;font-size:20px}
+/* subtítulo arriba */
+.ph{left:160px;width:860px;top:300px;text-align:center;font:700 62px/1.25 Outfit;opacity:0}
+.ph span{display:inline-block;margin:0 7px;position:relative;z-index:0}
+.ph span.k{padding:0 10px}
+.ph span .hl{position:absolute;left:-2px;right:-2px;top:6px;bottom:2px;background:var(--lav);border:3px solid var(--ink);z-index:-1;opacity:0}
+.ph span .hl::before,.ph span .hl::after{content:"";position:absolute;width:12px;height:12px;background:#fff;border:3px solid var(--ink)}
+.ph span .hl::before{left:-8px;top:-8px}.ph span .hl::after{right:-8px;bottom:-8px}
+/* tarjetas */
+.card{background:#fff;border:2px solid #E3DCEF;border-radius:28px;box-shadow:0 22px 50px rgba(56,47,81,.12)}
+.sc{left:0;top:0;width:1080px;height:1920px}
+.pill{border-radius:999px;font:700 30px/1 'Maven Pro';padding:14px 26px;white-space:nowrap}
+.lbl{font:700 22px/1 'Maven Pro';letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.ttl{font:700 40px/1.1 Outfit}
+.row{display:flex;align-items:center;gap:22px;height:92px;border-top:2px solid #EFEAF6;padding:0 30px;font:700 34px/1 'Maven Pro'}
+.row .ic{width:56px;height:56px;border-radius:16px;background:var(--lav2);display:flex;align-items:center;justify-content:center}
+.row .tm{margin-left:auto;color:var(--mute);font-size:26px}
+.node{display:flex;flex-direction:column;align-items:center;gap:10px;width:220px}
+.node .sq{width:120px;height:120px;border-radius:30px;background:#fff;border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 14px 30px rgba(56,47,81,.14)}
+.node .nm{font:700 34px/1 Outfit}
+.node .tg{font:700 22px/1 'Maven Pro';background:var(--lav2);border-radius:12px;padding:6px 12px}
+.ck{width:46px;height:46px;border-radius:50%;border:3px solid #CFC7E2;display:flex;align-items:center;justify-content:center;flex:none}
+.end{left:0;top:0;width:1080px;height:1920px;opacity:0}
+</style></head><body>
+<div id="tl" class="abs"></div><div id="tlTop" class="abs"></div><div id="ticks" class="abs"></div>
+<div id="av" class="abs"><svg width="38" height="38" viewBox="-20 -20 40 40"><path d="M-12 12L-14 16L-10 14L12 -8L8 -12Z" fill="#F5E7D6" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+<div id="chips"></div>
+<div id="world"></div>
+<div id="caps"></div>
+<script src="gsap.min.js"></script>
+<script src="words.js"></script>
+<script>
+// ============ ESPECIFICACIÓN ============
+// Lienzo 1080×1920 (9:16) · 30 fps · duración = fin de la última palabra + 0.1 s · audio = voz.mp3 (1.10x)
+// Estilo de las referencias (hooks virales/_referencias): cuadrícula, línea de tiempo con paso numerado, tarjetas tipo app,
+// subtítulo arriba (y 300–460) con palabra clave en recuadro de selección y palabras por venir borrosas.
+// Zonas: subtítulo y 300–460 · paso y 540 · contenido x 160–960, y 640–1420 · nada en los últimos 0.5 s.
+const CFG={FPS:30,DUR:+(WORDS[WORDS.length-1][2]+2.1).toFixed(2),POP:'back.out(1.35)',MOVE:'power3.inOut',OUT:'power2.in'};
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9ñ\s]/g,' ').split(/\s+/).filter(Boolean);
+const WN=WORDS.map(w=>norm(w[0])[0]||'');
+function at(frag,off,nth){const f=norm(frag);let c=0;
+ for(let i=0;i<=WN.length-f.length;i++){let ok=true;for(let j=0;j<f.length;j++)if(WN[i+j]!==f[j]){ok=false;break;}
+  if(ok){if((nth||0)===c)return +(WORDS[i][1]+(off||0)).toFixed(2);c++;}}
+ throw new Error('no encuentro: '+frag);}
+// ---------- íconos (SVG en línea, trazo ciruela)
+const I={
+ eye:'<svg width="34" height="34" viewBox="-20 -20 40 40"><path d="M-17 0Q0 -16 17 0Q0 16 -17 0Z" fill="none" stroke="#2E2545" stroke-width="3.5"/><circle r="5" fill="#2E2545"/></svg>',
+ pen:'<svg width="34" height="34" viewBox="-20 -20 40 40"><path d="M-12 12L-14 16L-10 14L12 -8L8 -12Z" fill="#F5E7D6" stroke="#2E2545" stroke-width="3" stroke-linejoin="round"/></svg>',
+ spin:'<svg width="34" height="34" viewBox="-20 -20 40 40"><path d="M0 0a3 3 0 0 1 6 0a6 6 0 0 1 -12 0a9 9 0 0 1 18 0a12 12 0 0 1 -24 0" fill="none" stroke="#2E2545" stroke-width="3" stroke-linecap="round"/></svg>',
+ play:'<svg width="56" height="56" viewBox="-20 -20 40 40"><path d="M-7 -11L11 0L-7 11Z" fill="#2E2545"/></svg>',
+ pause:'<svg width="56" height="56" viewBox="-20 -20 40 40"><rect x="-9" y="-11" width="6" height="22" rx="2" fill="#C0392B"/><rect x="3" y="-11" width="6" height="22" rx="2" fill="#C0392B"/></svg>',
+ grid:'<svg width="56" height="56" viewBox="-20 -20 40 40"><rect x="-13" y="-13" width="11" height="11" rx="3" fill="#C6BCE2" stroke="#2E2545" stroke-width="2.5"/><rect x="2" y="-13" width="11" height="11" rx="3" fill="#fff" stroke="#2E2545" stroke-width="2.5"/><rect x="-13" y="2" width="11" height="11" rx="3" fill="#fff" stroke="#2E2545" stroke-width="2.5"/><rect x="2" y="2" width="11" height="11" rx="3" fill="#F9DEE3" stroke="#2E2545" stroke-width="2.5"/></svg>',
+ arrow:'<svg width="56" height="56" viewBox="-20 -20 40 40"><path d="M-12 8L0 -6L12 8" fill="none" stroke="#2E2545" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M0 -6V14" stroke="#2E2545" stroke-width="4" stroke-linecap="round"/></svg>',
+ sliders:'<svg width="70" height="70" viewBox="-20 -20 40 40"><path d="M-12 -9H12M-12 0H12M-12 9H12" stroke="#2E2545" stroke-width="3" stroke-linecap="round"/><circle cx="-4" cy="-9" r="4" fill="#F9DEE3" stroke="#2E2545" stroke-width="2.5"/><circle cx="6" cy="0" r="4" fill="#C6BCE2" stroke="#2E2545" stroke-width="2.5"/><circle cx="-6" cy="9" r="4" fill="#F5E7D6" stroke="#2E2545" stroke-width="2.5"/></svg>',
+ ok:'<svg width="28" height="28" viewBox="-20 -20 40 40"><path d="M-10 0L-3 8L11 -8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ send:'<svg width="40" height="40" viewBox="-20 -20 40 40"><path d="M-14 -2L14 -12L4 14L0 2Z" fill="#fff"/></svg>',
+ q:'<svg width="60" height="60" viewBox="-20 -20 40 40"><text y="10" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="30" fill="#2E2545">?</text></svg>',
+ hand:'<svg width="70" height="70" viewBox="-20 -20 40 40"><path d="M-9 14V-4M-9 -4V-12M-3 -4V-15M3 -4V-13M9 -2V-9M-9 14H7Q11 14 11 8V-2" fill="none" stroke="#2E2545" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ lock:'<svg width="70" height="70" viewBox="-20 -20 40 40"><path d="M-7 -2V-8Q-7 -15 0 -15Q7 -15 7 -8V-2" fill="none" stroke="#2E2545" stroke-width="3.2"/><rect x="-12" y="-3" width="24" height="18" rx="4" fill="#F9DEE3" stroke="#2E2545" stroke-width="3"/><path d="M-4 3L5 6L-4 10Z" fill="#2E2545"/></svg>'};
+// ---------- pasos de la línea de tiempo
+// ---------- pasos de la línea de tiempo
+const STEPS=[['01','Abrumador'],['02','Estímulos'],['03','Desde fuera'],['04','Sensorial'],['05','Apoyar']];
+
+document.getElementById('chips').innerHTML=STEPS.map((s,i)=>`<div class="chip abs" id="st${i}"><b>${s[0]}</b>${s[1]}</div>`).join('');
+document.getElementById('ticks').innerHTML=[...Array(36)].map((_,i)=>`<i style="top:${i*110+30}px"></i>`).join('');
+document.head.insertAdjacentHTML('beforeend','<style>.lbl{font-size:34px!important}.ttl{font-size:52px}.chip{height:64px;font:700 40px/64px \'Maven Pro\';border-radius:32px;top:528px}.chip b{height:44px;line-height:44px;width:66px;font-size:30px;border-radius:22px}.sel{position:absolute;border:3px solid #2E2545;background:rgba(198,188,226,.3);opacity:0}.sel::before,.sel::after{content:"";position:absolute;width:14px;height:14px;background:#fff;border:3px solid #2E2545}.sel::before{left:-9px;top:-9px}.sel::after{right:-9px;bottom:-9px}.dot{position:absolute;border-radius:50%;overflow:hidden;border:4px solid #fff;box-shadow:0 8px 20px rgba(56,47,81,.18)}.tl2{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;border-radius:30px;background:#fff;border:3px solid #2E2545;font:700 44px/1 Outfit;text-align:center}</style>');
+const SV=(b,w)=>`<svg width="${w||64}" height="${w||64}" viewBox="-20 -20 40 40">${b}</svg>`;
+const K='fill="none" stroke="#2E2545" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+const KIDA=`<svg width="100%" height="100%" viewBox="-50 -50 100 100"><circle r="50" fill="#E7E1F4"/><circle cy="4" r="26" fill="#F5E7D6" stroke="#2E2545" stroke-width="3"/><path d="M-28 6Q-32 -30 0 -32Q32 -30 28 6Q26 -12 14 -16Q0 -10 -14 -18Q-26 -12 -28 6Z" fill="#8A6A4E" stroke="#2E2545" stroke-width="3" stroke-linejoin="round"/><circle cx="-9" cy="6" r="3" fill="#2E2545"/><circle cx="9" cy="6" r="3" fill="#2E2545"/><path d="M-7 15Q0 20 7 15" fill="none" stroke="#2E2545" stroke-width="3" stroke-linecap="round"/><path d="M-36 50Q-36 30 0 30Q36 30 36 50" fill="#fff" stroke="#2E2545" stroke-width="3"/></svg>`;
+
+const W=document.getElementById('world');
+const add=h=>W.insertAdjacentHTML('beforeend',h);
+const CARD=(id,h,x,w,extra)=>`<div class="abs card" id="${id}" style="left:${x||160}px;top:660px;width:${w||800}px;height:${h}px;opacity:0;${extra||''}">`;
+const PL=(id,tx,css)=>`<div id="${id}" class="pill" style="position:absolute;${css};opacity:0">${tx}</div>`;
+
+const J={
+ ok:'<svg width="40" height="40" viewBox="-20 -20 40 40"><path d="M-10 0L-3 8L11 -8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ no:'<svg width="40" height="40" viewBox="-20 -20 40 40"><path d="M-10 -10L10 10M10 -10L-10 10" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>',
+ plane:SV(`<path d="M-14 -2L14 -12L4 14L0 2Z" fill="#fff"/>`,44)};
+const AV=`<svg width="100%" height="100%" viewBox="-50 -50 100 100"><circle r="50" fill="#E7E1F4"/><circle cy="4" r="26" fill="#E8C9A6" stroke="#2E2545" stroke-width="3"/><path d="M-30 4Q-40 -26 -16 -34Q0 -42 16 -34Q40 -26 30 4Q24 -16 0 -18Q-24 -16 -30 4Z" fill="#C0702A" stroke="#2E2545" stroke-width="3" stroke-linejoin="round"/><circle cx="-9" cy="6" r="3" fill="#2E2545"/><circle cx="9" cy="6" r="3" fill="#2E2545"/><path d="M-7 15Q0 20 7 15" fill="none" stroke="#2E2545" stroke-width="3" stroke-linecap="round"/><path d="M-36 50Q-36 30 0 30Q36 30 36 50" fill="#fff" stroke="#2E2545" stroke-width="3"/></svg>`;
+const BX=(id,css,tx,bg,fs)=>`<div id="${id}" class="pill" style="position:absolute;${css};background:${bg||'#fff'};border:4px solid #2E2545;font-size:${fs||46}px;white-space:nowrap;opacity:0">${tx}</div>`;
+const XC=(id,css)=>`<div id="${id}" style="position:absolute;${css};width:84px;height:84px;border-radius:50%;background:#C0392B;border:4px solid #fff;display:flex;align-items:center;justify-content:center;opacity:0">${J.no}</div>`;
+const KIDH=KIDA.replace('</svg>','<circle cx="-36" cy="6" r="13" fill="#F5E7D6" stroke="#2E2545" stroke-width="3"/><circle cx="36" cy="6" r="13" fill="#F5E7D6" stroke="#2E2545" stroke-width="3"/></svg>');
+const IC={
+ spk:SV(`<path d="M-14 -5H-7L2 -13V13L-7 5H-14Z" fill="#C6BCE2" ${K}/><path id="spa1" d="M7 -5Q11 0 7 5" ${K}/><path id="spa2" d="M11 -10Q18 0 11 10" ${K}/><path id="spa3" d="M15 -15Q26 0 15 15" ${K}/>`,120),
+ sun:SV(`<circle r="7" fill="#F5E7D6" ${K}/><path d="M0 -17V-11M0 11V17M-17 0H-11M11 0H17M-12 -12L-8 -8M8 8L12 12M12 -12L8 -8M-8 8L-12 12" ${K}/>`,120),
+ tag:SV(`<path d="M-8 -12H10L14 -4V12H-14V-4Z" fill="#F9DEE3" ${K}/><path d="M-6 0Q-3 -4 0 0T6 0M-6 6Q-3 2 0 6T6 6" ${K}/>`,120),
+ crw:SV(`<circle cx="-9" cy="-6" r="5" fill="#B7DDC9" ${K}/><circle cx="9" cy="-6" r="5" fill="#B7DDC9" ${K}/><circle cx="0" cy="-2" r="5.5" fill="#F5E7D6" ${K}/><path d="M-16 14Q-16 4 -9 4Q-3 4 -3 14M3 14Q3 4 9 4Q16 4 16 14M-7 16Q-7 7 0 7Q7 7 7 16" fill="#fff" ${K}/>`,120),
+ par:SV(`<path d="M-10 12L0 -12L10 12Z" fill="#F9DEE3" ${K}/><circle cx="0" cy="-14" r="3" fill="#2E2545"/><path d="M-4 4H4M-6 9H6" ${K}/>`,86),
+ pre:SV(`<path d="M-14 -8L-6 -14H6L14 -8L10 -2L7 -4V14H-7V-4L-10 -2Z" fill="#C6BCE2" ${K}/>`,86),
+ mul:SV(`<circle cx="-9" cy="-6" r="5" fill="#B7DDC9" ${K}/><circle cx="9" cy="-6" r="5" fill="#B7DDC9" ${K}/><circle cx="0" cy="-2" r="5.5" fill="#F5E7D6" ${K}/><path d="M-16 14Q-16 4 -9 4Q-3 4 -3 14M3 14Q3 4 9 4Q16 4 16 14M-7 16Q-7 7 0 7Q7 7 7 16" fill="#fff" ${K}/>`,86),
+ lupa:SV(`<circle cx="-3" cy="-3" r="10" fill="rgba(255,255,255,.45)" stroke="#2E2545" stroke-width="3.4"/><path d="M5 5L14 14" stroke="#2E2545" stroke-width="4" stroke-linecap="round"/>`,170)};
+// S1 · licuadora, ondas y niño
+add(CARD('bl',700)+`<div class="lbl" style="position:absolute;left:36px;top:28px">Licuadora</div>
+ <svg id="bln" style="position:absolute;left:40px;top:150px" width="210" height="340" viewBox="0 0 100 160"><path d="M16 14H84L72 104H28Z" fill="#E7E1F4" stroke="#2E2545" stroke-width="4" stroke-linejoin="round"/><rect x="12" y="2" width="76" height="14" rx="5" fill="#2E2545"/><rect x="20" y="104" width="60" height="48" rx="8" fill="#2E2545"/><circle cx="50" cy="128" r="9" fill="#C6BCE2"/><path d="M34 40L66 70M66 40L34 70" stroke="#2E2545" stroke-width="3" stroke-linecap="round"/></svg>`
+ +[0,1,2].map(i=>{const r=[40,76,112][i];return `<svg id="ar${i}" style="position:absolute;left:260px;top:210px;opacity:0" width="130" height="240" viewBox="0 0 130 240"><path d="M${r*.5} ${120-r*.866}A${r} ${r} 0 0 1 ${r*.5} ${120+r*.866}" fill="none" stroke="#C0392B" stroke-width="8" stroke-linecap="round"/></svg>`}).join('')
+ +`<div id="kd" class="dot" style="left:520px;top:200px;width:230px;height:230px;border-color:#2E2545;opacity:0">${KIDH}</div>`
+ +BX('ab','left:90px;top:570px;width:620px;text-align:center','Puede ser abrumador','#F2A3B4',50)+`</div>`);
+// S2 · tres estímulos
+const E3=[['par','Fiesta'],['pre','Prendas'],['mul','Multitudes']];
+add(CARD('es',700)+E3.map((e,i)=>`<div id="er${i}" style="position:absolute;left:20px;top:${20+i*224}px;width:760px;height:204px;border:3px solid #E3DCEF;border-radius:28px;background:#fff;opacity:0"><div style="position:absolute;left:30px;top:36px;width:130px;height:130px;border-radius:50%;background:#fff;border:4px solid #2E2545;display:flex;align-items:center;justify-content:center">${IC[e[0]]}</div><div style="position:absolute;left:190px;top:72px;font:700 58px/1 Outfit">${e[1]}</div><div id="ek${i}" class="dot" style="left:520px;top:46px;width:112px;height:112px;border-color:#2E2545">${KIDH}</div></div>`).join('')+`</div>`);
+// S3 · desde fuera / para ese niño
+add(CARD('ds',700)+`<div id="o1" class="dot" style="left:60px;top:60px;width:200px;height:200px;border-color:#2E2545;opacity:0">${AV}</div>
+ <div id="k1" class="dot" style="left:540px;top:60px;width:200px;height:200px;border-color:#2E2545;opacity:0">${KIDH}</div>
+ <svg id="sp" style="position:absolute;left:505px;top:15px;opacity:0" width="270" height="270" viewBox="-135 -135 270 270">${[0,1,2,3,4,5,6,7].map(i=>`<path d="M0 -112V-96" transform="rotate(${i*45+20})" stroke="#C0392B" stroke-width="8" stroke-linecap="round"/>`).join('')}</svg>`
+ +BX('b1','left:20px;top:300px;width:360px;text-align:center','¿Exagerado?','#F2A3B4',48)+BX('b2','left:410px;top:300px;width:370px;text-align:center','Muy intenso','#C6BCE2',48)
+ +BX('b3','left:60px;top:480px;width:680px;text-align:center','Difícil de tolerar','#2E2545;color:#fff',54)+`</div>`);
+// S4 · vasos y nota
+const GL=[['Sonidos','#C6BCE2',.86],['Luces','#F5E7D6',.8],['Olores','#B7DDC9',.74],['Texturas','#F9DEE3',.9]];
+add(CARD('gl',740)+`<div class="lbl" style="position:absolute;left:36px;top:24px">Cuánto llega</div>`+GL.map((g,i)=>`<div style="position:absolute;left:${28+i*186}px;top:90px;width:156px;height:330px;opacity:1"><div style="position:absolute;left:0;top:0;width:156px;height:330px;border:5px solid #2E2545;border-top:0;border-radius:0 0 26px 26px;overflow:hidden;background:#fff"><div id="gf${i}" style="position:absolute;left:0;bottom:0;width:100%;height:0;background:${g[1]}"></div></div><div style="position:absolute;left:-15px;top:350px;width:186px;text-align:center;font:700 40px/1 Outfit">${g[0]}</div>${[0,1,2].map(d=>`<div id="gd${i}${d}" style="position:absolute;left:${34+d*40}px;top:-10px;width:22px;height:30px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:${g[1]};border:3px solid #2E2545;opacity:0"></div>`).join('')}</div>`).join('')
+ +BX('a1','left:30px;top:520px','Autismo','#C6BCE2',46)+BX('a2','left:270px;top:520px','Otras explicaciones','#F5E7D6',46)
+ +`<div id="nta" style="position:absolute;left:100px;top:510px;width:600px;height:190px;background:#F5E7D6;border:4px solid #2E2545;border-radius:10px;text-align:center;font:700 62px/1.1 Outfit;padding-top:26px;transform:rotate(-3deg);opacity:0">No es un<br>diagnóstico<div style="position:absolute;left:230px;top:-22px;width:120px;height:36px;background:rgba(198,188,226,.85);border:3px solid #2E2545;transform:rotate(3deg)"></div></div></div>`);
+// S5a · observar qué estímulo
+add(CARD('ob',700)+BX('nt1','left:130px;top:30px;width:540px;text-align:center','«No es para tanto»','#F2A3B4',48)
+ +[['spk'],['sun'],['tag'],['crw']].map((t,i)=>`<div id="ot${i}" style="position:absolute;left:${24+i*190}px;top:150px;width:176px;height:176px;border:4px solid #2E2545;border-radius:24px;background:#fff;display:flex;align-items:center;justify-content:center;opacity:0">${IC[t[0]]}</div>`).join('')
+ +`<div id="lp" style="position:absolute;left:300px;top:230px;width:170px;height:170px;opacity:0">${IC.lupa}</div>`
+ +BX('o1b','left:100px;top:420px;width:600px;text-align:center','¿Qué le incomoda?','#C6BCE2',48)+BX('o2b','left:100px;top:540px;width:600px;text-align:center','Menos carga, más calma','#B7DDC9',46)+`</div>`);
+// S5b · observar · comprender · apoyar
+const OCA=[['Observar','#F9DEE3',20,210],['Comprender','#C6BCE2',250,300],['Apoyar','#B7DDC9',570,210]];
+add(CARD('ca',700)+OCA.map((o,i)=>`<div id="oc${i}" class="pill" style="position:absolute;left:${o[2]}px;top:40px;width:${o[3]}px;text-align:center;background:${o[1]};border:4px solid #2E2545;font-size:42px;padding:26px 6px;opacity:0">${o[0]}</div>`).join('')
+ +BX('pf','left:60px;top:230px;width:680px;text-align:center','Orientación profesional','#F5E7D6',48)
+ +BX('ob1','left:60px;top:350px','Obligar a soportar','#F2A3B4',46)+XC('obx','left:560px;top:346px')+BX('en','left:60px;top:470px;width:680px;text-align:center','Entender qué necesita','#2E2545;color:#fff',50)+`</div>`);
+add(`<div class="abs card" id="cmp" style="left:160px;top:820px;width:800px;height:210px;display:flex;align-items:center;gap:22px;padding:0 30px;opacity:0"><div class="dot" style="position:relative;width:96px;height:96px;flex:none">${AV}</div><div id="ctx" style="flex:1;font:700 46px/1.1 'Maven Pro'"><span style="opacity:.35">Comenta aquí…</span></div><span id="snb" style="width:92px;height:92px;border-radius:50%;background:#2E2545;display:flex;align-items:center;justify-content:center;flex:none">${J.plane}</span></div>`);
+
+add(`<div class="abs end" id="end"><div class="abs" style="left:150px;width:840px;top:500px;text-align:center;font:700 70px/1.15 Outfit">Este video orienta y no diagnostica.</div>
+ <div class="abs" style="left:160px;top:780px;width:800px;height:600px;background:#fff;border:2px solid #E3DCEF;border-radius:28px;box-shadow:0 22px 50px rgba(56,47,81,.12);display:flex;flex-direction:column;align-items:center;padding-top:84px;gap:24px;text-align:center"><div style="font:700 78px/1 Outfit">Karen Trujillo</div><div style="font:700 44px/1.2 'Maven Pro'">Neuropsicóloga · Cancún</div><div class="pill" style="background:#E7E1F4;font-size:42px;padding:18px 34px">Cédula 11009616</div><div class="pill" style="background:#2E2545;color:#fff;font-size:40px;padding:18px 34px;margin-top:6px">psicologakarentrujillo.com.mx</div></div></div>`);
+add(`<div class="abs" id="ley" style="left:150px;top:190px;background:#fff;border:3px solid #2E2545;border-radius:999px;font:700 40px/1 'Maven Pro';padding:14px 30px;box-shadow:0 10px 24px rgba(56,47,81,.12);opacity:0">Neuropsicóloga Karen Trujillo</div>`);
+
+// ============ LÍNEA DE TIEMPO ============
+gsap.set('#world > *',{opacity:0});gsap.set('.sel',{opacity:0});
+const tl=gsap.timeline({paused:true});
+const POP=(s,t,d)=>tl.fromTo(s,{opacity:0,y:40,scale:.94},{opacity:1,y:0,scale:1,duration:d||.45,ease:CFG.POP,immediateRender:false},t);
+const OUT=(s,t)=>tl.to(s,{opacity:0,y:-60,duration:.3,ease:CFG.OUT},t);
+const IN=(s,t)=>tl.fromTo(s,{opacity:0},{opacity:1,duration:.3,immediateRender:false},t);
+let cur=-1;
+const STEP=(i,t)=>{if(cur>=0)tl.to('#st'+cur,{opacity:0,y:-20,duration:.25},t-.25);
+ tl.fromTo('#st'+i,{opacity:0,y:20},{opacity:1,y:0,duration:.35,ease:CFG.POP,immediateRender:false},t);
+ tl.to('#ticks',{y:-(i+1)*110,duration:.6,ease:CFG.MOVE},t-.25);
+ tl.fromTo('#av',{scale:.8},{scale:1,duration:.35,ease:CFG.POP,immediateRender:false},t);cur=i;};
+const TXT=(s,t,tx)=>tl.call(()=>{document.querySelector(s).innerHTML=tx;},null,t);
+const CH=(s,t)=>tl.fromTo(s,{opacity:0,scale:.3},{opacity:1,scale:1,duration:.3,ease:CFG.POP,immediateRender:false},t);
+const DRAW=(s,t,d)=>tl.to(s,{strokeDashoffset:0,duration:d||.5,ease:'power1.inOut'},t);
+
+// ESCENA 1 · HOOK — Acción: una licuadora vibra y lanza tres ondas hacia un niño que se tapa los oídos; «Puede ser abrumador». Imagen final: ondas y niño.
+function escena1(){
+ STEP(0,0);POP('#bl',.2);
+ const t=at('licuadora');
+ tl.fromTo('#kd',{opacity:0,x:30},{opacity:1,x:0,duration:.4,ease:CFG.POP,immediateRender:false},.5);
+ for(let k=0;k<10;k++)tl.to('#bln',{x:k%2?-5:5,duration:.06},t+k*.08);tl.to('#bln',{x:0,duration:.06},t+.9);
+ [0,1,2].forEach(i=>tl.fromTo('#ar'+i,{opacity:0,x:-20},{opacity:1,x:0,duration:.3,ease:CFG.POP,immediateRender:false},t+.2+i*.25));
+ CH('#ab',at('abrumador')-.4);
+}
+// ESCENA 2 · Estímulos — Acción: tres filas (Fiesta, Prendas, Multitudes) y el niño se aleja de cada una. Imagen final: tres filas.
+function escena2(){
+ const t0=at('quiza se tapan');
+ OUT('#bl',t0-.3);OUT('#ab',t0-.3);STEP(1,t0);POP('#es',t0);
+ [0,1,2].forEach(i=>tl.fromTo('#er'+i,{opacity:0,x:-30},{opacity:.35,x:0,duration:.35,ease:CFG.POP,immediateRender:false},t0+.3+i*.12));
+ [['fiesta',0],['prendas',1],['muchas personas',2]].forEach(p=>{const t=at(p[0]);tl.to('#er'+p[1],{opacity:1,duration:.3},t);tl.to('#ek'+p[1],{left:640,duration:.7,ease:CFG.MOVE},t+.3);});
+}
+// ESCENA 3 · Desde fuera — Acción: un adulto con «¿Exagerado?» y el niño con «Muy intenso» y chispas; abajo «Difícil de tolerar». Imagen final: dos globos y banda oscura.
+function escena3(){
+ const t0=at('desde fuera');
+ OUT('#es',t0-.3);STEP(2,t0);POP('#ds',t0);
+ tl.fromTo('#o1',{opacity:0,x:-30},{opacity:1,x:0,duration:.4,ease:CFG.POP,immediateRender:false},t0+.2);
+ tl.fromTo('#k1',{opacity:0,x:30},{opacity:.35,x:0,duration:.4,ease:CFG.POP,immediateRender:false},t0+.3);
+ CH('#b1',at('reaccion exagerada'));
+ tl.fromTo('#b3',{opacity:0},{opacity:.25,duration:.4,immediateRender:false},t0+.9);
+ const tn=at('para ese nino');tl.to('#k1',{opacity:1,duration:.3},tn);IN('#sp',tn+.2);CH('#b2',tn+.4);
+ tl.to('#b3',{opacity:1,duration:.3},at('dificil de tolerar'));
+}
+// ESCENA 4 · Sensorial — Acción: cuatro vasos (Sonidos, Luces, Olores, Texturas) que se llenan y se desbordan; «Autismo» y «Otras explicaciones»; nota «No es un diagnóstico». Imagen final: nota.
+function escena4(){
+ const t0=at('a esto se le puede');
+ OUT('#ds',t0-.3);OUT('#b3',t0-.3);STEP(3,t0);POP('#gl',t0);
+ GL.forEach((g,i)=>tl.to('#gf'+i,{height:50,duration:.5,ease:CFG.MOVE},t0+.4+i*.1));
+ [['sonidos',0],['luces',1],['olores',2],['texturas',3]].forEach(p=>{const t=at(p[0]);tl.to('#gf'+p[1],{height:GL[p[1]][2]*320,duration:.7,ease:CFG.MOVE},t);});
+ const ti=at('mucha intensidad');
+ GL.forEach((g,i)=>[0,1,2].forEach(d=>{tl.fromTo('#gd'+i+d,{opacity:0,y:0},{opacity:1,y:0,duration:.1,immediateRender:false},ti+i*.1+d*.12);tl.to('#gd'+i+d,{y:60+d*14,opacity:0,duration:.5,ease:'power2.in'},ti+.1+i*.1+d*.12);}));
+ ['#a1','#a2'].forEach((s,i)=>tl.fromTo(s,{opacity:0,y:20},{opacity:.25,y:0,duration:.35,ease:CFG.POP,immediateRender:false},t0+1+i*.15));
+ tl.to('#a1',{opacity:1,duration:.3},at('personas autistas'));tl.to('#a2',{opacity:1,duration:.3},at('otras explicaciones'));
+ const tn=at('una sola sensibilidad');
+ tl.to(['#a1','#a2'],{opacity:0,duration:.25},tn-.2);
+ tl.fromTo('#nta',{opacity:0,scale:.8,rotation:-12},{opacity:1,scale:1,rotation:-3,duration:.45,ease:CFG.POP,immediateRender:false},tn);
+}
+// ESCENA 5 · Apoyar — Acción: «No es para tanto» se encoge; lupa sobre cuatro estímulos y baja el volumen del altavoz; luego Observar · Comprender · Apoyar, orientación profesional, «Obligar a soportar» tachado y «Entender qué necesita». Imagen final: tarjeta oscura.
+function escena5(){
+ const t0=at('en vez de decirle');
+ OUT('#gl',t0-.3);OUT('#nta',t0-.3);STEP(4,t0);POP('#ob',t0);
+ tl.fromTo('#nt1',{opacity:0,y:20},{opacity:1,y:0,duration:.4,ease:CFG.POP,immediateRender:false},t0+.2);
+ [0,1,2,3].forEach(i=>tl.fromTo('#ot'+i,{opacity:0,y:20},{opacity:1,y:0,duration:.3,ease:CFG.POP,immediateRender:false},t0+.5+i*.1));
+ const to=at('observa');
+ tl.to('#nt1',{scale:.5,opacity:.3,duration:.5,ease:'power2.in'},to);
+ tl.fromTo('#lp',{opacity:0,x:500,y:0},{opacity:1,x:500,y:0,duration:.01,immediateRender:false},to);
+ tl.to('#lp',{x:0,duration:1.1,ease:CFG.MOVE},to+.1);
+ [['#o1b'],['#o2b']].forEach((p,i)=>tl.fromTo(p[0],{opacity:0,y:20},{opacity:.25,y:0,duration:.35,ease:CFG.POP,immediateRender:false},t0+1+i*.15));
+ tl.to('#o1b',{opacity:1,duration:.3},at('que estimulo'));
+ const tr=at('reduces');
+ tl.to(['#ot1','#ot2','#ot3'],{opacity:.25,duration:.4},tr);tl.to(['#spa2','#spa3'],{opacity:0,duration:.3},tr);tl.to('#o2b',{opacity:1,duration:.3},tr+.2);
+ const t1=at('comprender su experiencia');
+ OUT('#ob',t1-.3);OUT('#lp',t1-.3);POP('#ca',t1-.1);
+ OCA.forEach((o,i)=>tl.fromTo('#oc'+i,{opacity:0,y:20},{opacity:.3,y:0,duration:.3,ease:CFG.POP,immediateRender:false},t1+.1+i*.1));
+ tl.to('#oc0',{opacity:1,duration:.3},t1);tl.to('#oc1',{opacity:1,duration:.3},t1+.2);tl.to('#oc2',{opacity:1,duration:.3},at('apoyos'));
+ [['#pf',230],['#ob1',350],['#en',470]].forEach((p,i)=>tl.fromTo(p[0],{opacity:0,y:20},{opacity:.25,y:0,duration:.35,ease:CFG.POP,immediateRender:false},t1+.5+i*.15));
+ tl.to('#pf',{opacity:1,duration:.3},at('profesional'));
+ const tb=at('obligarlo');tl.to('#ob1',{opacity:1,duration:.3},tb);CH('#obx',tb+.9);
+ tl.to(['#ob1','#obx'],{opacity:0,duration:.25},at('entender',-.1));
+ tl.to('#en',{opacity:1,duration:.3},at('entender'));
+}
+// ESCENA 6 · CTA — Acción: comentario que se escribe. Imagen final: aviso + datos.
+function escena6(){
+ const t0=at('que sonidos o texturas');
+ OUT('#ca',t0-.3);tl.to('#st4',{opacity:0,duration:.3},t0-.3);POP('#cmp',t0);
+ const tc=at('compartelo');const w='Le incomoda…';[...w].forEach((c,i)=>TXT('#ctx',tc+i*.06,w.slice(0,i+1)));
+ tl.to('#snb',{backgroundColor:'#1E9E6A',duration:.2},at('en comentarios'));
+ const tF=at('en comentarios',.7);
+ OUT('#cmp',tF-.1);
+ tl.to(['#av','#tlTop','#tl','#ticks'],{opacity:.25,duration:.3},tF);tl.to('#ley',{opacity:0,duration:.3},tF);
+ tl.fromTo('#end',{opacity:0,scale:.96},{opacity:1,scale:1,duration:.45,ease:CFG.POP,immediateRender:false},tF+.1);
+}
+escena1();escena2();escena3();escena4();escena5();escena6();
+tl.fromTo('#ley',{opacity:0,y:-10},{opacity:1,y:0,duration:.5,immediateRender:false},.3);
+
+// ============ SUBTÍTULO ARRIBA (palabras por venir borrosas; clave en recuadro de selección) ============
+const KEYS=new Set(['abrumador','tapan','exagerada','dificil','procesamiento','sensorial','intensidad','autistas','explicaciones','diagnostico','observa','comprender','apoyos','profesional','necesita']);
+(function(){const ph=[];let cur=[];const fl=()=>{if(cur.length){ph.push(cur);cur=[];}};
+ WORDS.forEach((w,i)=>{cur.push({w:w[0],t:w[1],e:w[2]});const nx=WORDS[i+1];if(cur.length>=6||/[,.:?]$/.test(w[0])||(nx&&nx[1]-w[2]>.45))fl();});fl();
+ const C=document.getElementById('caps');
+ ph.forEach((p,i)=>{const d=document.createElement('div');d.className='ph abs';d.id='ph'+i;
+  d.innerHTML=p.map((x,j)=>{const k=KEYS.has(norm(x.w)[0]);return `<span class="${k?'k':''}" id="p${i}w${j}">${k?'<i class="hl"></i>':''}${x.w}</span>`;}).join('');C.appendChild(d);
+  const s0=p[0].t-.12,e0=i+1<ph.length?ph[i+1][0].t-.12:WORDS[WORDS.length-1][2]+.4;
+  tl.fromTo(d,{opacity:0,y:16},{opacity:1,y:0,duration:.18,immediateRender:false},s0);tl.to(d,{opacity:0,duration:.12},e0-.12);
+  p.forEach((x,j)=>{tl.fromTo('#p'+i+'w'+j,{opacity:.28,filter:'blur(7px)'},{opacity:1,filter:'blur(0px)',duration:.2,immediateRender:false},x.t);
+   if(KEYS.has(norm(x.w)[0]))tl.fromTo('#p'+i+'w'+j+' .hl',{opacity:0,scaleX:.6},{opacity:1,scaleX:1,duration:.22,ease:CFG.POP,immediateRender:false},x.t);});
+  gsap.set(d.querySelectorAll('span'),{opacity:.28,filter:'blur(7px)'});});
+})();
+window.DUR=CFG.DUR;
+window.seek=t=>{tl.time(Math.min(t,tl.duration()));};
+</script></body></html>
