@@ -1,0 +1,239 @@
+<!doctype html><html><head><meta charset="utf-8"><title>008 v2 gráficos</title>
+<style>
+@font-face{font-family:Outfit;src:url(Outfit-700-latin.woff2);font-weight:700}
+@font-face{font-family:'Maven Pro';src:url(MavenPro-700-latin.woff2);font-weight:700}
+:root{--ink:#2E2545;--lav:#C6BCE2;--lav2:#E7E1F4;--rosa:#F9DEE3;--arena:#F5E7D6;--bg:#F7F4FA;--mute:#8E86A6;--ok:#1E9E6A;--red:#C0392B}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1920px;overflow:hidden;position:relative;font-family:'Maven Pro',sans-serif;color:var(--ink);
+ background-color:var(--bg);background-image:linear-gradient(rgba(198,188,226,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(198,188,226,.28) 1px,transparent 1px);background-size:40px 40px}
+.abs{position:absolute}
+/* línea de tiempo */
+#tl{left:98px;top:0;width:4px;height:1920px;background:#DDD5EE}
+#tlTop{left:98px;top:0;width:4px;height:540px;background:var(--ink)}
+#ticks{left:92px;top:0;width:16px;height:4000px}
+#ticks i{position:absolute;left:4px;width:8px;height:3px;background:#C9C0DE}
+#av{left:68px;top:528px;width:64px;height:64px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px var(--bg)}
+.chip{left:150px;top:540px;height:44px;border-radius:22px;background:var(--ink);color:#fff;font:700 27px/44px 'Maven Pro';padding:0 22px 0 8px;white-space:nowrap;opacity:0;display:flex;align-items:center;gap:12px}
+.chip b{display:inline-block;width:46px;height:30px;line-height:30px;border-radius:15px;background:var(--lav);color:var(--ink);text-align:center;font-size:20px}
+/* subtítulo arriba */
+.ph{left:160px;width:860px;top:300px;text-align:center;font:700 62px/1.25 Outfit;opacity:0}
+.ph span{display:inline-block;margin:0 7px;position:relative;z-index:0}
+.ph span.k{padding:0 10px}
+.ph span .hl{position:absolute;left:-2px;right:-2px;top:6px;bottom:2px;background:var(--lav);border:3px solid var(--ink);z-index:-1;opacity:0}
+.ph span .hl::before,.ph span .hl::after{content:"";position:absolute;width:12px;height:12px;background:#fff;border:3px solid var(--ink)}
+.ph span .hl::before{left:-8px;top:-8px}.ph span .hl::after{right:-8px;bottom:-8px}
+/* tarjetas */
+.card{background:#fff;border:2px solid #E3DCEF;border-radius:28px;box-shadow:0 22px 50px rgba(56,47,81,.12)}
+.sc{left:0;top:0;width:1080px;height:1920px}
+.pill{border-radius:999px;font:700 30px/1 'Maven Pro';padding:14px 26px;white-space:nowrap}
+.lbl{font:700 22px/1 'Maven Pro';letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.ttl{font:700 40px/1.1 Outfit}
+.row{display:flex;align-items:center;gap:22px;height:92px;border-top:2px solid #EFEAF6;padding:0 30px;font:700 34px/1 'Maven Pro'}
+.row .ic{width:56px;height:56px;border-radius:16px;background:var(--lav2);display:flex;align-items:center;justify-content:center}
+.row .tm{margin-left:auto;color:var(--mute);font-size:26px}
+.node{display:flex;flex-direction:column;align-items:center;gap:10px;width:220px}
+.node .sq{width:120px;height:120px;border-radius:30px;background:#fff;border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 14px 30px rgba(56,47,81,.14)}
+.node .nm{font:700 34px/1 Outfit}
+.node .tg{font:700 22px/1 'Maven Pro';background:var(--lav2);border-radius:12px;padding:6px 12px}
+.ck{width:46px;height:46px;border-radius:50%;border:3px solid #CFC7E2;display:flex;align-items:center;justify-content:center;flex:none}
+.end{left:0;top:0;width:1080px;height:1920px;opacity:0}
+</style></head><body>
+<div id="tl" class="abs"></div><div id="tlTop" class="abs"></div><div id="ticks" class="abs"></div>
+<div id="av" class="abs"><svg width="38" height="38" viewBox="-20 -20 40 40"><path d="M-12 12L-14 16L-10 14L12 -8L8 -12Z" fill="#F5E7D6" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+<div id="chips"></div>
+<div id="world"></div>
+<div id="caps"></div>
+<script src="gsap.min.js"></script>
+<script src="words.js"></script>
+<script>
+// ============ ESPECIFICACIÓN ============
+// Lienzo 1080×1920 (9:16) · 30 fps · duración = fin de la última palabra + 0.1 s · audio = voz.mp3 (1.10x)
+// Estilo de las referencias (hooks virales/_referencias): cuadrícula, línea de tiempo con paso numerado, tarjetas tipo app,
+// subtítulo arriba (y 300–460) con palabra clave en recuadro de selección y palabras por venir borrosas.
+// Zonas: subtítulo y 300–460 · paso y 540 · contenido x 160–960, y 640–1420 · nada en los últimos 0.5 s.
+const CFG={FPS:30,DUR:+(WORDS[WORDS.length-1][2]+2.1).toFixed(2),POP:'back.out(1.35)',MOVE:'power3.inOut',OUT:'power2.in'};
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9ñ\s]/g,' ').split(/\s+/).filter(Boolean);
+const WN=WORDS.map(w=>norm(w[0])[0]||'');
+function at(frag,off,nth){const f=norm(frag);let c=0;
+ for(let i=0;i<=WN.length-f.length;i++){let ok=true;for(let j=0;j<f.length;j++)if(WN[i+j]!==f[j]){ok=false;break;}
+  if(ok){if((nth||0)===c)return +(WORDS[i][1]+(off||0)).toFixed(2);c++;}}
+ throw new Error('no encuentro: '+frag);}
+// ---------- íconos (SVG en línea, trazo ciruela)
+const I={
+ eye:'<svg width="34" height="34" viewBox="-20 -20 40 40"><path d="M-17 0Q0 -16 17 0Q0 16 -17 0Z" fill="none" stroke="#2E2545" stroke-width="3.5"/><circle r="5" fill="#2E2545"/></svg>',
+ pen:'<svg width="34" height="34" viewBox="-20 -20 40 40"><path d="M-12 12L-14 16L-10 14L12 -8L8 -12Z" fill="#F5E7D6" stroke="#2E2545" stroke-width="3" stroke-linejoin="round"/></svg>',
+ spin:'<svg width="34" height="34" viewBox="-20 -20 40 40"><path d="M0 0a3 3 0 0 1 6 0a6 6 0 0 1 -12 0a9 9 0 0 1 18 0a12 12 0 0 1 -24 0" fill="none" stroke="#2E2545" stroke-width="3" stroke-linecap="round"/></svg>',
+ play:'<svg width="56" height="56" viewBox="-20 -20 40 40"><path d="M-7 -11L11 0L-7 11Z" fill="#2E2545"/></svg>',
+ pause:'<svg width="56" height="56" viewBox="-20 -20 40 40"><rect x="-9" y="-11" width="6" height="22" rx="2" fill="#C0392B"/><rect x="3" y="-11" width="6" height="22" rx="2" fill="#C0392B"/></svg>',
+ grid:'<svg width="56" height="56" viewBox="-20 -20 40 40"><rect x="-13" y="-13" width="11" height="11" rx="3" fill="#C6BCE2" stroke="#2E2545" stroke-width="2.5"/><rect x="2" y="-13" width="11" height="11" rx="3" fill="#fff" stroke="#2E2545" stroke-width="2.5"/><rect x="-13" y="2" width="11" height="11" rx="3" fill="#fff" stroke="#2E2545" stroke-width="2.5"/><rect x="2" y="2" width="11" height="11" rx="3" fill="#F9DEE3" stroke="#2E2545" stroke-width="2.5"/></svg>',
+ arrow:'<svg width="56" height="56" viewBox="-20 -20 40 40"><path d="M-12 8L0 -6L12 8" fill="none" stroke="#2E2545" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M0 -6V14" stroke="#2E2545" stroke-width="4" stroke-linecap="round"/></svg>',
+ sliders:'<svg width="70" height="70" viewBox="-20 -20 40 40"><path d="M-12 -9H12M-12 0H12M-12 9H12" stroke="#2E2545" stroke-width="3" stroke-linecap="round"/><circle cx="-4" cy="-9" r="4" fill="#F9DEE3" stroke="#2E2545" stroke-width="2.5"/><circle cx="6" cy="0" r="4" fill="#C6BCE2" stroke="#2E2545" stroke-width="2.5"/><circle cx="-6" cy="9" r="4" fill="#F5E7D6" stroke="#2E2545" stroke-width="2.5"/></svg>',
+ ok:'<svg width="28" height="28" viewBox="-20 -20 40 40"><path d="M-10 0L-3 8L11 -8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ send:'<svg width="40" height="40" viewBox="-20 -20 40 40"><path d="M-14 -2L14 -12L4 14L0 2Z" fill="#fff"/></svg>',
+ q:'<svg width="60" height="60" viewBox="-20 -20 40 40"><text y="10" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="30" fill="#2E2545">?</text></svg>',
+ hand:'<svg width="70" height="70" viewBox="-20 -20 40 40"><path d="M-9 14V-4M-9 -4V-12M-3 -4V-15M3 -4V-13M9 -2V-9M-9 14H7Q11 14 11 8V-2" fill="none" stroke="#2E2545" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ lock:'<svg width="70" height="70" viewBox="-20 -20 40 40"><path d="M-7 -2V-8Q-7 -15 0 -15Q7 -15 7 -8V-2" fill="none" stroke="#2E2545" stroke-width="3.2"/><rect x="-12" y="-3" width="24" height="18" rx="4" fill="#F9DEE3" stroke="#2E2545" stroke-width="3"/><path d="M-4 3L5 6L-4 10Z" fill="#2E2545"/></svg>'};
+// ---------- pasos de la línea de tiempo
+// ---------- pasos de la línea de tiempo
+const STEPS=[['01','Cinco horas'],['02','Atención'],['03','No confirma'],['04','Tu atención'],['05','Evaluación']];
+
+document.getElementById('chips').innerHTML=STEPS.map((s,i)=>`<div class="chip abs" id="st${i}"><b>${s[0]}</b>${s[1]}</div>`).join('');
+document.getElementById('ticks').innerHTML=[...Array(36)].map((_,i)=>`<i style="top:${i*110+30}px"></i>`).join('');
+document.head.insertAdjacentHTML('beforeend','<style>.lbl{font-size:34px!important}.ttl{font-size:52px}.chip{height:64px;font:700 40px/64px \'Maven Pro\';border-radius:32px;top:528px}.chip b{height:44px;line-height:44px;width:66px;font-size:30px;border-radius:22px}.sel{position:absolute;border:3px solid #2E2545;background:rgba(198,188,226,.3);opacity:0}.sel::before,.sel::after{content:"";position:absolute;width:14px;height:14px;background:#fff;border:3px solid #2E2545}.sel::before{left:-9px;top:-9px}.sel::after{right:-9px;bottom:-9px}.dot{position:absolute;border-radius:50%;overflow:hidden;border:4px solid #fff;box-shadow:0 8px 20px rgba(56,47,81,.18)}.tl2{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;border-radius:30px;background:#fff;border:3px solid #2E2545;font:700 44px/1 Outfit;text-align:center}</style>');
+const SV=(b,w)=>`<svg width="${w||64}" height="${w||64}" viewBox="-20 -20 40 40">${b}</svg>`;
+const K='fill="none" stroke="#2E2545" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+const KIDA=`<svg width="100%" height="100%" viewBox="-50 -50 100 100"><circle r="50" fill="#E7E1F4"/><circle cy="4" r="26" fill="#F5E7D6" stroke="#2E2545" stroke-width="3"/><path d="M-28 6Q-32 -30 0 -32Q32 -30 28 6Q26 -12 14 -16Q0 -10 -14 -18Q-26 -12 -28 6Z" fill="#8A6A4E" stroke="#2E2545" stroke-width="3" stroke-linejoin="round"/><circle cx="-9" cy="6" r="3" fill="#2E2545"/><circle cx="9" cy="6" r="3" fill="#2E2545"/><path d="M-7 15Q0 20 7 15" fill="none" stroke="#2E2545" stroke-width="3" stroke-linecap="round"/><path d="M-36 50Q-36 30 0 30Q36 30 36 50" fill="#fff" stroke="#2E2545" stroke-width="3"/></svg>`;
+
+const W=document.getElementById('world');
+const add=h=>W.insertAdjacentHTML('beforeend',h);
+const CARD=(id,h,x,w,extra)=>`<div class="abs card" id="${id}" style="left:${x||160}px;top:660px;width:${w||800}px;height:${h}px;opacity:0;${extra||''}">`;
+const PL=(id,tx,css)=>`<div id="${id}" class="pill" style="position:absolute;${css};opacity:0">${tx}</div>`;
+
+const J={
+ ok:'<svg width="26" height="26" viewBox="-20 -20 40 40"><path d="M-10 0L-3 8L11 -8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ plane:SV(`<path d="M-14 -2L14 -12L4 14L0 2Z" fill="#fff"/>`,44),
+ pad:SV(`<rect x="-16" y="-8" width="32" height="18" rx="9" fill="#C6BCE2" stroke="#2E2545" stroke-width="3"/><path d="M-8 -3V5M-12 1H-4" ${K}/><circle cx="7" cy="-1" r="2" fill="#2E2545"/><circle cx="11" cy="3" r="2" fill="#2E2545"/>`,86),
+ lap:SV(`<rect x="-12" y="-11" width="24" height="16" rx="3" fill="#F5E7D6" stroke="#2E2545" stroke-width="3"/><path d="M-16 9H16" ${K}/>`,86),
+ lupa:SV(`<circle cx="-3" cy="-3" r="10" fill="rgba(255,255,255,.55)" stroke="#2E2545" stroke-width="3.4"/><path d="M5 5L14 14" stroke="#2E2545" stroke-width="4" stroke-linecap="round"/>`,170)};
+// S1 · cinco horas vs diez minutos
+const PN=[['Lo que disfrutas',J.pad,'#C6BCE2','5 h'],['Trabajo',J.lap,'#F2A3B4','10 min']];
+add(CARD('tp',640)+PN.map((p,i)=>`<div style="position:absolute;left:30px;top:${40+i*300}px;width:740px;height:260px;border:3px solid #E3DCEF;border-radius:26px"><div style="position:absolute;left:26px;top:20px;font:700 54px/1 Outfit">${p[0]}</div><div style="position:absolute;right:26px;top:6px">${p[1]}</div><div style="position:absolute;left:26px;top:130px;width:688px;height:60px;border-radius:30px;background:#EDE8F5"><div id="pb${i}" style="width:0;height:100%;border-radius:30px;background:${p[2]};border:3px solid #2E2545"></div></div><div id="pc${i}" class="pill" style="position:absolute;left:26px;top:192px;background:#2E2545;color:#fff;font-size:40px;padding:8px 22px">0 ${i?'min':'h'}</div></div>`).join('')+`<div id="ck" style="position:absolute;left:440px;top:20px;width:110px;height:110px;border-radius:50%;background:#fff;border:6px solid #2E2545;opacity:0"><div id="ckh" style="position:absolute;left:49px;top:14px;width:8px;height:44px;background:#2E2545;border-radius:4px;transform-origin:50% 40px"></div></div><div id="pim" class="pill" style="position:absolute;left:300px;top:532px;background:#fff;border:4px solid #C0392B;color:#C0392B;font-size:44px;opacity:0">Parece imposible</div></div>`);
+const TB=[['Correo','#F2A3B4'],['Chat','#C6BCE2'],['Video','#E7C18F'],['Noticias','#B7DDC9']];
+add(CARD('dc',560)+`<div style="position:absolute;left:30px;top:30px;width:740px;height:90px;display:flex;gap:10px"><div style="flex:1.4;height:90px;border-radius:18px 18px 0 0;background:#fff;border:3px solid #2E2545;border-bottom:0;font:700 44px/90px Outfit;padding-left:22px">Trabajo</div></div>
+ <div id="dcp" style="position:absolute;left:30px;top:120px;width:740px;height:400px;border:3px solid #2E2545;border-radius:0 18px 18px 18px;padding:34px 40px">${[1,.8,.9,.55].map(w=>`<div style="height:22px;border-radius:11px;background:#EDE8F5;width:${w*100}%;margin-bottom:34px"></div>`).join('')}</div>`+TB.map((t,i)=>`<div id="tb${i}" class="pill" style="position:absolute;left:${[330,520,330,520][i]}px;top:${[28,28,150,270][i]+[0,0,0,0][i]}px;background:${t[1]};border:4px solid #2E2545;font-size:44px;padding:12px 26px;transform:rotate(${[-5,4,3,-4][i]}deg);opacity:0">${t[0]}</div>`).join('')+`</div>`);
+add(CARD('qb',200,160,800,'top:1250px')+`<div style="position:absolute;left:0;top:0;width:800px;height:200px;display:flex;align-items:center;justify-content:center;text-align:center;font:700 56px/1.1 Outfit;padding:0 40px">¿Por qué no puedo concentrarme igual?</div></div>`);
+// S2 · mezclador de atención
+const FD=[['Interés',.86],['Motivación',.55],['Estímulos',.34],['Demandas',.7]];
+add(CARD('mx',700)+`<div class="lbl" style="position:absolute;left:36px;top:30px">Control de atención</div>`+FD.map((f,i)=>`<div id="fd${i}" style="position:absolute;left:30px;top:${100+i*110}px;width:740px;height:90px;opacity:0"><div style="position:absolute;left:0;top:0;font:700 46px/90px Outfit">${f[0]}</div><div style="position:absolute;left:300px;top:38px;width:420px;height:14px;border-radius:7px;background:#EDE8F5"></div><div id="fk${i}" style="position:absolute;left:290px;top:15px;width:60px;height:60px;border-radius:50%;background:#fff;border:6px solid #2E2545;box-shadow:0 8px 16px rgba(56,47,81,.2)"></div></div>`).join('')+`<div class="lbl" style="position:absolute;left:36px;top:550px">Atención</div><div style="position:absolute;left:30px;top:595px;width:740px;height:70px;border-radius:35px;background:#EDE8F5"><div id="mf" style="width:20%;height:100%;border-radius:35px;background:#C6BCE2;border:3px solid #2E2545"></div></div><div id="mi" class="pill" style="position:absolute;right:40px;top:535px;background:#1E9E6A;color:#fff;font-size:44px;opacity:0">Intensa</div></div>`);
+// S3 · semáforo
+add(CARD('tf',580)+`<div style="position:absolute;left:60px;top:50px;width:210px;height:480px;border-radius:50px;background:#2E2545;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly">${['#C0392B','#F5C26B','#1E9E6A'].map((c,i)=>`<div id="lm${i}" style="width:120px;height:120px;border-radius:50%;background:${c};opacity:.25;display:flex;align-items:center;justify-content:center;font:700 90px/1 Outfit;color:#2E2545">${i==1?'?':''}</div>`).join('')}</div>
+ <div class="pill" style="position:absolute;left:330px;top:70px;background:#C6BCE2;font-size:56px">5 horas</div><div style="position:absolute;left:330px;top:200px;width:430px;font:700 62px/1.1 Outfit">No confirma ni descarta</div><div id="tfc" class="pill" style="position:absolute;left:330px;top:440px;background:#fff;border:4px solid #2E2545;font-size:46px;opacity:0">Sin conclusión</div></div>`);
+// S3b · barras por actividad
+const AB=[['Ocio','#C6BCE2',.95],['Trabajo','#F2A3B4',.28],['Deberes','#E7C18F',.5]];
+add(CARD('ab',640)+`<div class="lbl" style="position:absolute;left:36px;top:30px">Tu atención según la actividad</div>`+AB.map((a,i)=>`<div id="ar${i}" style="position:absolute;left:30px;top:${100+i*165}px;width:740px;height:140px;opacity:0"><div style="font:700 56px/1 Outfit">${a[0]}</div><div style="position:absolute;left:0;top:78px;width:740px;height:52px;border-radius:26px;background:#EDE8F5"><div id="abf${i}" style="width:0;height:100%;border-radius:26px;background:${a[1]};border:3px solid #2E2545"></div></div><div id="abx${i}" style="position:absolute;right:0;top:0;width:60px;height:60px;border-radius:50%;background:#C0392B;color:#fff;font:700 46px/60px Outfit;text-align:center;opacity:0">!</div></div>`).join('')+`<div id="abl" style="position:absolute;left:560px;top:250px;width:170px;height:170px;opacity:0">${J.lupa}</div></div>`);
+// S4 · dos funciones y control
+add(CARD('vn',620)+`<div style="position:absolute;left:70px;top:90px;width:340px;height:340px;border-radius:50%;background:rgba(198,188,226,.7);border:5px solid #2E2545"></div><div style="position:absolute;left:390px;top:90px;width:340px;height:340px;border-radius:50%;background:rgba(242,163,180,.6);border:5px solid #2E2545"></div>
+ <div style="position:absolute;left:90px;top:230px;width:200px;text-align:center;font:700 48px/1 Outfit">Atencional</div><div style="position:absolute;left:520px;top:230px;width:190px;text-align:center;font:700 48px/1 Outfit">Ejecutivo</div><div id="vnl" style="position:absolute;left:300px;top:150px;width:200px;height:200px;opacity:0">${J.lupa}</div>
+ <div id="vnp" class="pill" style="position:absolute;left:180px;top:490px;background:#2E2545;color:#fff;font-size:50px;opacity:0">Funcionamiento</div></div>`);
+add(CARD('sl',560)+`<div class="lbl" style="position:absolute;left:36px;top:30px">Tu atención</div><div style="position:absolute;left:60px;top:240px;width:680px;height:20px;border-radius:10px;background:#EDE8F5"></div><div style="position:absolute;left:60px;top:300px;font:700 46px/1 Outfit">Poca</div><div style="position:absolute;right:60px;top:300px;font:700 46px/1 Outfit">Mucha</div>
+ <div id="slk" style="position:absolute;left:36px;top:206px;width:90px;height:90px;border-radius:50%;background:#fff;border:8px solid #2E2545;box-shadow:0 10px 20px rgba(56,47,81,.2)"></div><div id="slx" class="pill" style="position:absolute;left:130px;top:100px;background:#fff;border:4px solid #C0392B;color:#C0392B;font-size:46px;opacity:0">Solo cuánto ✕</div><div id="slc" class="pill" style="position:absolute;left:150px;top:440px;background:#1E9E6A;color:#fff;font-size:50px;opacity:0">Cómo la regulas</div></div>`);
+add(`<div class="abs card" id="cmp" style="left:160px;top:820px;width:800px;height:210px;display:flex;align-items:center;gap:22px;padding:0 30px;opacity:0"><div class="dot" style="position:relative;width:96px;height:96px;flex:none">${KIDA}</div><div id="ctx" style="flex:1;font:700 46px/1.1 'Maven Pro'"></div><span id="snb" style="width:92px;height:92px;border-radius:50%;background:#2E2545;display:flex;align-items:center;justify-content:center;flex:none">${J.plane}</span></div>`);
+
+add(`<div class="abs end" id="end"><div class="abs" style="left:150px;width:840px;top:500px;text-align:center;font:700 70px/1.15 Outfit">Este video orienta y no diagnostica.</div>
+ <div class="abs" style="left:160px;top:780px;width:800px;height:600px;background:#fff;border:2px solid #E3DCEF;border-radius:28px;box-shadow:0 22px 50px rgba(56,47,81,.12);display:flex;flex-direction:column;align-items:center;padding-top:84px;gap:24px;text-align:center"><div style="font:700 78px/1 Outfit">Karen Trujillo</div><div style="font:700 44px/1.2 'Maven Pro'">Neuropsicóloga · Cancún</div><div class="pill" style="background:#E7E1F4;font-size:42px;padding:18px 34px">Cédula 11009616</div><div class="pill" style="background:#2E2545;color:#fff;font-size:40px;padding:18px 34px;margin-top:6px">psicologakarentrujillo.com.mx</div></div></div>`);
+add(`<div class="abs" id="ley" style="left:150px;top:190px;background:#fff;border:3px solid #2E2545;border-radius:999px;font:700 40px/1 'Maven Pro';padding:14px 30px;box-shadow:0 10px 24px rgba(56,47,81,.12);opacity:0">Neuropsicóloga Karen Trujillo</div>`);
+
+// ============ LÍNEA DE TIEMPO ============
+gsap.set('#world > *',{opacity:0});gsap.set('.sel',{opacity:0});
+const tl=gsap.timeline({paused:true});
+const POP=(s,t,d)=>tl.fromTo(s,{opacity:0,y:40,scale:.94},{opacity:1,y:0,scale:1,duration:d||.45,ease:CFG.POP,immediateRender:false},t);
+const OUT=(s,t)=>tl.to(s,{opacity:0,y:-60,duration:.3,ease:CFG.OUT},t);
+const IN=(s,t)=>tl.fromTo(s,{opacity:0},{opacity:1,duration:.3,immediateRender:false},t);
+let cur=-1;
+const STEP=(i,t)=>{if(cur>=0)tl.to('#st'+cur,{opacity:0,y:-20,duration:.25},t-.25);
+ tl.fromTo('#st'+i,{opacity:0,y:20},{opacity:1,y:0,duration:.35,ease:CFG.POP,immediateRender:false},t);
+ tl.to('#ticks',{y:-(i+1)*110,duration:.6,ease:CFG.MOVE},t-.25);
+ tl.fromTo('#av',{scale:.8},{scale:1,duration:.35,ease:CFG.POP,immediateRender:false},t);cur=i;};
+const TXT=(s,t,tx)=>tl.call(()=>{document.querySelector(s).innerHTML=tx;},null,t);
+const CH=(s,t)=>tl.fromTo(s,{opacity:0,scale:.3},{opacity:1,scale:1,duration:.3,ease:CFG.POP,immediateRender:false},t);
+const DRAW=(s,t,d)=>tl.to(s,{strokeDashoffset:0,duration:d||.5,ease:'power1.inOut'},t);
+
+// ESCENA 1 · HOOK (0–20.7) — Acción: dos barras (Lo que disfrutas 0→5 h llena rápido; Trabajo 0→10 min casi no avanza) y un reloj que gira; un documento de trabajo con pestañas que distraen; la pregunta «¿Por qué no puedo concentrarme igual?».
+// Imagen final: documento con pestañas y la pregunta.
+function escena1(){
+ STEP(0,0);POP('#tp',0);
+ const t1=at('cinco horas'),o1={v:0};
+ tl.to('#pb0',{width:'100%',duration:2.4,ease:'power1.out'},t1);
+ tl.to(o1,{v:5,duration:2.4,ease:'power1.out',onUpdate(){document.getElementById('pc0').textContent=o1.v.toFixed(0)+' h';}},t1);
+ const t2=at('diez minutos'),o2={v:0};
+ tl.to('#pb1',{width:'12%',duration:3.4,ease:'none'},t2);
+ tl.to(o2,{v:10,duration:3.4,ease:'none',onUpdate(){document.getElementById('pc1').textContent=Math.round(o2.v)+' min';}},t2);
+ POP('#pim',at('imposibles',-.5));
+ const t3=at('pierdes la nocion');
+ tl.fromTo('#ck',{opacity:0,scale:.5},{opacity:1,scale:1,duration:.4,ease:CFG.POP,immediateRender:false},t3);
+ tl.to('#ckh',{rotation:1440,duration:5,ease:'none'},t3);
+ const t4=at('abres un documento');
+ OUT('#tp',t4-.3);OUT('#ck',t4-.3);POP('#dc',t4);
+ [0,1,2,3].forEach(i=>tl.fromTo('#tb'+i,{opacity:0,scale:.3,y:20},{opacity:1,scale:1,y:0,duration:.35,ease:CFG.POP,immediateRender:false},t4+.5+i*.55));
+ tl.to('#dcp',{opacity:.35,duration:.4},t4+.5);
+ const t5=at('entonces te preguntas');
+ POP('#qb',t5);tl.to('#qb',{scale:1.04,duration:.25,yoyo:true,repeat:1},at('concentrarme igual'));
+}
+// ESCENA 2 · «Atención» (20.7–39.1) — Acción: un control con cuatro deslizadores (Interés, Motivación, Estímulos, Demandas) que mueven la barra «Atención»; ésta oscila al «regular» y se llena con «Intensa».
+// Imagen final: barra llena y «Intensa».
+function escena2(){
+ const t0=at('la atencion depende');
+ OUT('#dc',t0-.3);OUT('#qb',t0-.3);STEP(1,t0);POP('#mx',t0);
+ [0,1,2,3].forEach(i=>tl.fromTo('#fd'+i,{opacity:0,x:-30},{opacity:.3,x:0,duration:.35,ease:CFG.POP,immediateRender:false},t0+.3+i*.18));
+ [['interes',0,45],['motivacion',1,60],['estimulos',2,52],['demandas',3,66]].forEach(a=>{const t=at(a[0]);
+  tl.to('#fd'+a[1],{opacity:1,duration:.25},t-.2);tl.to('#fk'+a[1],{left:300+FD[a[1]][1]*420-30,duration:.7,ease:CFG.MOVE},t);tl.to('#mf',{width:a[2]+'%',duration:.6,ease:CFG.MOVE},t);});
+ const tr=at('regular la atencion');
+ tl.to('#mf',{width:'30%',duration:.22,yoyo:true,repeat:9,ease:'none'},tr);
+ const ti=at('concentracion muy intensa');
+ tl.to('#mf',{width:'100%',backgroundColor:'#1E9E6A',duration:.8,ease:CFG.MOVE},ti);CH('#mi',ti+.5);
+}
+// ESCENA 3 · «No confirma» (39.1–43.7) — Acción: un semáforo; el verde y el rojo parpadean pero se apagan; el ámbar «?» queda encendido con «Sin conclusión».
+// Imagen final: semáforo en ámbar.
+function escena3(){
+ const t0=at('pero poder');
+ OUT('#mx',t0-.3);OUT('#mi',t0-.3);STEP(2,t0);POP('#tf',t0);
+ const fl=(s,t)=>{tl.to(s,{opacity:1,duration:.15},t);tl.to(s,{opacity:.25,duration:.3},t+.5);};
+ fl('#lm2',at('no confirma'));fl('#lm0',at('descarta',-.1));
+ tl.to('#lm1',{opacity:1,duration:.3},at('descarta',.6));CH('#tfc',at('descarta',.7));
+}
+// ESCENA 4 · «Tu atención» (43.7–53.5) — Acción: tres barras (Ocio, Trabajo, Deberes) que muestran la atención según la actividad; Trabajo y Deberes se marcan con «!»; una lupa las explora.
+// Imagen final: barras con lupa.
+function escena4(){
+ const t0=at('la pregunta importante');
+ OUT('#tf',t0-.3);STEP(3,t0);POP('#ab',t0);
+ AB.forEach((a,i)=>{tl.fromTo('#ar'+i,{opacity:0,y:30},{opacity:1,y:0,duration:.4,ease:CFG.POP,immediateRender:false},t0+.3+i*.6);tl.to('#abf'+i,{width:(a[2]*100)+'%',duration:.9,ease:CFG.MOVE},t0+.4+i*.6);});
+ const ta=at('afecta tu trabajo');
+ [1,2].forEach(i=>{tl.to('#abf'+i,{backgroundColor:'#F2A3B4',duration:.3},ta);CH('#abx'+i,ta+.2+i*.2);});
+ tl.fromTo('#abl',{opacity:0,scale:.6,top:400},{opacity:1,scale:1,top:230,duration:.45,ease:CFG.POP,immediateRender:false},at('vale la pena'));
+ tl.to('#abl',{top:400,duration:.7,ease:CFG.MOVE},at('investigarla'));
+}
+// ESCENA 5 · CIERRE (53.5–64.7) — Acción: dos círculos que se cruzan (Atencional, Ejecutivo) con lupa; un control «Poca–Mucha»: «Solo cuánto» tachado y la perilla que ajusta «Cómo la regulas».
+// Imagen final: perilla ajustada y «Cómo la regulas».
+function escena5(){
+ const t0=at('una evaluacion');
+ OUT('#ab',t0-.3);OUT('#abl',t0-.3);STEP(4,t0);POP('#vn',t0);
+ tl.fromTo('#vnl',{opacity:0,scale:.6},{opacity:1,scale:1,duration:.4,ease:CFG.POP,immediateRender:false},at('funcionamiento atencional'));
+ POP('#vnp',at('ejecutivo',-.2));
+ const t1=at('porque no se trata');
+ OUT('#vn',t1-.3);OUT('#vnl',t1-.3);OUT('#vnp',t1-.3);POP('#sl',t1);
+ tl.to('#slk',{left:630,duration:1.4,ease:CFG.MOVE},at('cuanto puedes')-.3);CH('#slx',at('cuanto puedes'));
+ const t2=at('tambien importa');
+ tl.to('#slx',{opacity:0,duration:.25},t2-.2);
+ tl.to('#slk',{left:200,duration:.5,ease:CFG.MOVE},t2);tl.to('#slk',{left:420,duration:.5,ease:CFG.MOVE},t2+.55);tl.to('#slk',{left:300,duration:.5,ease:CFG.MOVE},t2+1.1);
+ CH('#slc',at('como logras'));
+}
+// ESCENA 6 · CTA (64.7–70) — Acción: comentario que escribe «Lo que disfruto...». Imagen final: aviso + datos.
+function escena6(){
+ const t0=at('te pasa esta diferencia');
+ OUT('#sl',t0-.3);tl.to('#st4',{opacity:0,duration:.3},t0-.3);POP('#cmp',t0);
+ const tc=at('compartelo');const w='Lo que disfruto...';[...w].forEach((c,i)=>TXT('#ctx',tc+i*.045,w.slice(0,i+1)));
+ tl.to('#snb',{backgroundColor:'#1E9E6A',duration:.2},at('en comentarios'));
+ const tF=at('comentarios',.4);
+ OUT('#cmp',tF-.1);
+ tl.to(['#av','#tlTop','#tl','#ticks'],{opacity:.25,duration:.3},tF);tl.to('#ley',{opacity:0,duration:.3},tF);
+ tl.fromTo('#end',{opacity:0,scale:.96},{opacity:1,scale:1,duration:.45,ease:CFG.POP,immediateRender:false},tF+.1);
+}
+escena1();escena2();escena3();escena4();escena5();escena6();
+tl.fromTo('#ley',{opacity:0,y:-10},{opacity:1,y:0,duration:.5,immediateRender:false},.3);
+
+// ============ SUBTÍTULO ARRIBA (palabras por venir borrosas; clave en recuadro de selección) ============
+const KEYS=new Set(['encanta','imposibles','interesa','otra','concentrarme','atencion','interes','motivacion','estimulos','demandas','regular','intensa','confirma','descarta','situaciones','trabajo','investigarla','especializada','solamente','regular','disfrutas','comentarios']);
+(function(){const ph=[];let cur=[];const fl=()=>{if(cur.length){ph.push(cur);cur=[];}};
+ WORDS.forEach((w,i)=>{cur.push({w:w[0],t:w[1],e:w[2]});const nx=WORDS[i+1];if(cur.length>=6||/[,.:?]$/.test(w[0])||(nx&&nx[1]-w[2]>.45))fl();});fl();
+ const C=document.getElementById('caps');
+ ph.forEach((p,i)=>{const d=document.createElement('div');d.className='ph abs';d.id='ph'+i;
+  d.innerHTML=p.map((x,j)=>{const k=KEYS.has(norm(x.w)[0]);return `<span class="${k?'k':''}" id="p${i}w${j}">${k?'<i class="hl"></i>':''}${x.w}</span>`;}).join('');C.appendChild(d);
+  const s0=p[0].t-.12,e0=i+1<ph.length?ph[i+1][0].t-.12:WORDS[WORDS.length-1][2]+.4;
+  tl.fromTo(d,{opacity:0,y:16},{opacity:1,y:0,duration:.18,immediateRender:false},s0);tl.to(d,{opacity:0,duration:.12},e0-.12);
+  p.forEach((x,j)=>{tl.fromTo('#p'+i+'w'+j,{opacity:.28,filter:'blur(7px)'},{opacity:1,filter:'blur(0px)',duration:.2,immediateRender:false},x.t);
+   if(KEYS.has(norm(x.w)[0]))tl.fromTo('#p'+i+'w'+j+' .hl',{opacity:0,scaleX:.6},{opacity:1,scaleX:1,duration:.22,ease:CFG.POP,immediateRender:false},x.t);});
+  gsap.set(d.querySelectorAll('span'),{opacity:.28,filter:'blur(7px)'});});
+})();
+window.DUR=CFG.DUR;
+window.seek=t=>{tl.time(Math.min(t,tl.duration()));};
+</script></body></html>
