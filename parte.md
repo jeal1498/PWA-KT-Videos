@@ -43,6 +43,7 @@
 - Pasar el 41 de la rama de la sesión a `main`.
 
 - Hooks virales 031 a 040: generar la voz con la receta cuando haya créditos (Starter no alcanzó para los 40; Eduardo los dejó pendientes).
+- Hooks virales 026 a 040: antes de animar, comparar la duración de `voz.mp3` con el fin de `words.json` (en 023 y 025 había ≈1.4 s de desfase); si pasa, corregir con una transcripción nueva.
 - Hooks virales: faltan los gráficos del 026 al 040 (receta del 008 v2: estilo de referencias, textos ≥40 px, leyenda fija y cierre con datos de Karen). Del 001 al 007 se quedan como están (estilo ilustrado), decidió Eduardo el 27 nov. Con 1.10x, 25 de las 30 voces pasan de 60 s (hasta 71 s en el 009): decidir si se recortan guiones.
 
 ## ✗ No tocar
