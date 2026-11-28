@@ -1,0 +1,235 @@
+<!doctype html><html><head><meta charset="utf-8"><title>008 v2 gráficos</title>
+<style>
+@font-face{font-family:Outfit;src:url(Outfit-700-latin.woff2);font-weight:700}
+@font-face{font-family:'Maven Pro';src:url(MavenPro-700-latin.woff2);font-weight:700}
+:root{--ink:#2E2545;--lav:#C6BCE2;--lav2:#E7E1F4;--rosa:#F9DEE3;--arena:#F5E7D6;--bg:#F7F4FA;--mute:#8E86A6;--ok:#1E9E6A;--red:#C0392B}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1920px;overflow:hidden;position:relative;font-family:'Maven Pro',sans-serif;color:var(--ink);
+ background-color:var(--bg);background-image:linear-gradient(rgba(198,188,226,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(198,188,226,.28) 1px,transparent 1px);background-size:40px 40px}
+.abs{position:absolute}
+/* línea de tiempo */
+#tl{left:98px;top:0;width:4px;height:1920px;background:#DDD5EE}
+#tlTop{left:98px;top:0;width:4px;height:540px;background:var(--ink)}
+#ticks{left:92px;top:0;width:16px;height:4000px}
+#ticks i{position:absolute;left:4px;width:8px;height:3px;background:#C9C0DE}
+#av{left:68px;top:528px;width:64px;height:64px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px var(--bg)}
+.chip{left:150px;top:540px;height:44px;border-radius:22px;background:var(--ink);color:#fff;font:700 27px/44px 'Maven Pro';padding:0 22px 0 8px;white-space:nowrap;opacity:0;display:flex;align-items:center;gap:12px}
+.chip b{display:inline-block;width:46px;height:30px;line-height:30px;border-radius:15px;background:var(--lav);color:var(--ink);text-align:center;font-size:20px}
+/* subtítulo arriba */
+.ph{left:160px;width:860px;top:300px;text-align:center;font:700 62px/1.25 Outfit;opacity:0}
+.ph span{display:inline-block;margin:0 7px;position:relative;z-index:0}
+.ph span.k{padding:0 10px}
+.ph span .hl{position:absolute;left:-2px;right:-2px;top:6px;bottom:2px;background:var(--lav);border:3px solid var(--ink);z-index:-1;opacity:0}
+.ph span .hl::before,.ph span .hl::after{content:"";position:absolute;width:12px;height:12px;background:#fff;border:3px solid var(--ink)}
+.ph span .hl::before{left:-8px;top:-8px}.ph span .hl::after{right:-8px;bottom:-8px}
+/* tarjetas */
+.card{background:#fff;border:2px solid #E3DCEF;border-radius:28px;box-shadow:0 22px 50px rgba(56,47,81,.12)}
+.sc{left:0;top:0;width:1080px;height:1920px}
+.pill{border-radius:999px;font:700 30px/1 'Maven Pro';padding:14px 26px;white-space:nowrap}
+.lbl{font:700 22px/1 'Maven Pro';letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.ttl{font:700 40px/1.1 Outfit}
+.row{display:flex;align-items:center;gap:22px;height:92px;border-top:2px solid #EFEAF6;padding:0 30px;font:700 34px/1 'Maven Pro'}
+.row .ic{width:56px;height:56px;border-radius:16px;background:var(--lav2);display:flex;align-items:center;justify-content:center}
+.row .tm{margin-left:auto;color:var(--mute);font-size:26px}
+.node{display:flex;flex-direction:column;align-items:center;gap:10px;width:220px}
+.node .sq{width:120px;height:120px;border-radius:30px;background:#fff;border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 14px 30px rgba(56,47,81,.14)}
+.node .nm{font:700 34px/1 Outfit}
+.node .tg{font:700 22px/1 'Maven Pro';background:var(--lav2);border-radius:12px;padding:6px 12px}
+.ck{width:46px;height:46px;border-radius:50%;border:3px solid #CFC7E2;display:flex;align-items:center;justify-content:center;flex:none}
+.end{left:0;top:0;width:1080px;height:1920px;opacity:0}
+</style></head><body>
+<div id="tl" class="abs"></div><div id="tlTop" class="abs"></div><div id="ticks" class="abs"></div>
+<div id="av" class="abs"><svg width="38" height="38" viewBox="-20 -20 40 40"><path d="M-12 12L-14 16L-10 14L12 -8L8 -12Z" fill="#F5E7D6" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+<div id="chips"></div>
+<div id="world"></div>
+<div id="caps"></div>
+<script src="gsap.min.js"></script>
+<script src="words.js"></script>
+<script>
+// ============ ESPECIFICACIÓN ============
+// Lienzo 1080×1920 (9:16) · 30 fps · duración = fin de la última palabra + 0.1 s · audio = voz.mp3 (1.10x)
+// Estilo de las referencias (hooks virales/_referencias): cuadrícula, línea de tiempo con paso numerado, tarjetas tipo app,
+// subtítulo arriba (y 300–460) con palabra clave en recuadro de selección y palabras por venir borrosas.
+// Zonas: subtítulo y 300–460 · paso y 540 · contenido x 160–960, y 640–1420 · nada en los últimos 0.5 s.
+const CFG={FPS:30,DUR:+(WORDS[WORDS.length-1][2]+2.1).toFixed(2),POP:'back.out(1.35)',MOVE:'power3.inOut',OUT:'power2.in'};
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9ñ\s]/g,' ').split(/\s+/).filter(Boolean);
+const WN=WORDS.map(w=>norm(w[0])[0]||'');
+function at(frag,off,nth){const f=norm(frag);let c=0;
+ for(let i=0;i<=WN.length-f.length;i++){let ok=true;for(let j=0;j<f.length;j++)if(WN[i+j]!==f[j]){ok=false;break;}
+  if(ok){if((nth||0)===c)return +(WORDS[i][1]+(off||0)).toFixed(2);c++;}}
+ throw new Error('no encuentro: '+frag);}
+// ---------- íconos (SVG en línea, trazo ciruela)
+const I={
+ eye:'<svg width="34" height="34" viewBox="-20 -20 40 40"><path d="M-17 0Q0 -16 17 0Q0 16 -17 0Z" fill="none" stroke="#2E2545" stroke-width="3.5"/><circle r="5" fill="#2E2545"/></svg>',
+ pen:'<svg width="34" height="34" viewBox="-20 -20 40 40"><path d="M-12 12L-14 16L-10 14L12 -8L8 -12Z" fill="#F5E7D6" stroke="#2E2545" stroke-width="3" stroke-linejoin="round"/></svg>',
+ spin:'<svg width="34" height="34" viewBox="-20 -20 40 40"><path d="M0 0a3 3 0 0 1 6 0a6 6 0 0 1 -12 0a9 9 0 0 1 18 0a12 12 0 0 1 -24 0" fill="none" stroke="#2E2545" stroke-width="3" stroke-linecap="round"/></svg>',
+ play:'<svg width="56" height="56" viewBox="-20 -20 40 40"><path d="M-7 -11L11 0L-7 11Z" fill="#2E2545"/></svg>',
+ pause:'<svg width="56" height="56" viewBox="-20 -20 40 40"><rect x="-9" y="-11" width="6" height="22" rx="2" fill="#C0392B"/><rect x="3" y="-11" width="6" height="22" rx="2" fill="#C0392B"/></svg>',
+ grid:'<svg width="56" height="56" viewBox="-20 -20 40 40"><rect x="-13" y="-13" width="11" height="11" rx="3" fill="#C6BCE2" stroke="#2E2545" stroke-width="2.5"/><rect x="2" y="-13" width="11" height="11" rx="3" fill="#fff" stroke="#2E2545" stroke-width="2.5"/><rect x="-13" y="2" width="11" height="11" rx="3" fill="#fff" stroke="#2E2545" stroke-width="2.5"/><rect x="2" y="2" width="11" height="11" rx="3" fill="#F9DEE3" stroke="#2E2545" stroke-width="2.5"/></svg>',
+ arrow:'<svg width="56" height="56" viewBox="-20 -20 40 40"><path d="M-12 8L0 -6L12 8" fill="none" stroke="#2E2545" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M0 -6V14" stroke="#2E2545" stroke-width="4" stroke-linecap="round"/></svg>',
+ sliders:'<svg width="70" height="70" viewBox="-20 -20 40 40"><path d="M-12 -9H12M-12 0H12M-12 9H12" stroke="#2E2545" stroke-width="3" stroke-linecap="round"/><circle cx="-4" cy="-9" r="4" fill="#F9DEE3" stroke="#2E2545" stroke-width="2.5"/><circle cx="6" cy="0" r="4" fill="#C6BCE2" stroke="#2E2545" stroke-width="2.5"/><circle cx="-6" cy="9" r="4" fill="#F5E7D6" stroke="#2E2545" stroke-width="2.5"/></svg>',
+ ok:'<svg width="28" height="28" viewBox="-20 -20 40 40"><path d="M-10 0L-3 8L11 -8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ send:'<svg width="40" height="40" viewBox="-20 -20 40 40"><path d="M-14 -2L14 -12L4 14L0 2Z" fill="#fff"/></svg>',
+ q:'<svg width="60" height="60" viewBox="-20 -20 40 40"><text y="10" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="30" fill="#2E2545">?</text></svg>',
+ hand:'<svg width="70" height="70" viewBox="-20 -20 40 40"><path d="M-9 14V-4M-9 -4V-12M-3 -4V-15M3 -4V-13M9 -2V-9M-9 14H7Q11 14 11 8V-2" fill="none" stroke="#2E2545" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ lock:'<svg width="70" height="70" viewBox="-20 -20 40 40"><path d="M-7 -2V-8Q-7 -15 0 -15Q7 -15 7 -8V-2" fill="none" stroke="#2E2545" stroke-width="3.2"/><rect x="-12" y="-3" width="24" height="18" rx="4" fill="#F9DEE3" stroke="#2E2545" stroke-width="3"/><path d="M-4 3L5 6L-4 10Z" fill="#2E2545"/></svg>'};
+// ---------- pasos de la línea de tiempo
+// ---------- pasos de la línea de tiempo
+const STEPS=[['01','Una prueba'],['02','No basta'],['03','Integrar'],['04','Sin prisa'],['05','Responsable']];
+
+document.getElementById('chips').innerHTML=STEPS.map((s,i)=>`<div class="chip abs" id="st${i}"><b>${s[0]}</b>${s[1]}</div>`).join('');
+document.getElementById('ticks').innerHTML=[...Array(36)].map((_,i)=>`<i style="top:${i*110+30}px"></i>`).join('');
+document.head.insertAdjacentHTML('beforeend','<style>.lbl{font-size:34px!important}.ttl{font-size:52px}.chip{height:64px;font:700 40px/64px \'Maven Pro\';border-radius:32px;top:528px}.chip b{height:44px;line-height:44px;width:66px;font-size:30px;border-radius:22px}.sel{position:absolute;border:3px solid #2E2545;background:rgba(198,188,226,.3);opacity:0}.sel::before,.sel::after{content:"";position:absolute;width:14px;height:14px;background:#fff;border:3px solid #2E2545}.sel::before{left:-9px;top:-9px}.sel::after{right:-9px;bottom:-9px}.dot{position:absolute;border-radius:50%;overflow:hidden;border:4px solid #fff;box-shadow:0 8px 20px rgba(56,47,81,.18)}.tl2{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;border-radius:30px;background:#fff;border:3px solid #2E2545;font:700 44px/1 Outfit;text-align:center}</style>');
+const SV=(b,w)=>`<svg width="${w||64}" height="${w||64}" viewBox="-20 -20 40 40">${b}</svg>`;
+const K='fill="none" stroke="#2E2545" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+const KIDA=`<svg width="100%" height="100%" viewBox="-50 -50 100 100"><circle r="50" fill="#E7E1F4"/><circle cy="4" r="26" fill="#F5E7D6" stroke="#2E2545" stroke-width="3"/><path d="M-28 6Q-32 -30 0 -32Q32 -30 28 6Q26 -12 14 -16Q0 -10 -14 -18Q-26 -12 -28 6Z" fill="#8A6A4E" stroke="#2E2545" stroke-width="3" stroke-linejoin="round"/><circle cx="-9" cy="6" r="3" fill="#2E2545"/><circle cx="9" cy="6" r="3" fill="#2E2545"/><path d="M-7 15Q0 20 7 15" fill="none" stroke="#2E2545" stroke-width="3" stroke-linecap="round"/><path d="M-36 50Q-36 30 0 30Q36 30 36 50" fill="#fff" stroke="#2E2545" stroke-width="3"/></svg>`;
+
+const W=document.getElementById('world');
+const add=h=>W.insertAdjacentHTML('beforeend',h);
+const CARD=(id,h,x,w,extra)=>`<div class="abs card" id="${id}" style="left:${x||160}px;top:660px;width:${w||800}px;height:${h}px;opacity:0;${extra||''}">`;
+const PL=(id,tx,css)=>`<div id="${id}" class="pill" style="position:absolute;${css};opacity:0">${tx}</div>`;
+
+const J={
+ ok:'<svg width="40" height="40" viewBox="-20 -20 40 40"><path d="M-10 0L-3 8L11 -8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ no:'<svg width="40" height="40" viewBox="-20 -20 40 40"><path d="M-10 -10L10 10M10 -10L-10 10" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>',
+ plane:SV(`<path d="M-14 -2L14 -12L4 14L0 2Z" fill="#fff"/>`,44),
+ lupa:SV(`<circle cx="-3" cy="-3" r="10" fill="rgba(255,255,255,.4)" stroke="#2E2545" stroke-width="3.4"/><path d="M5 5L14 14" stroke="#2E2545" stroke-width="4" stroke-linecap="round"/>`,170)};
+const AV=`<svg width="100%" height="100%" viewBox="-50 -50 100 100"><circle r="50" fill="#E7E1F4"/><circle cy="4" r="26" fill="#E8C9A6" stroke="#2E2545" stroke-width="3"/><path d="M-30 4Q-40 -26 -16 -34Q0 -42 16 -34Q40 -26 30 4Q24 -16 0 -18Q-24 -16 -30 4Z" fill="#C0702A" stroke="#2E2545" stroke-width="3" stroke-linejoin="round"/><circle cx="-9" cy="6" r="3" fill="#2E2545"/><circle cx="9" cy="6" r="3" fill="#2E2545"/><path d="M-7 15Q0 20 7 15" fill="none" stroke="#2E2545" stroke-width="3" stroke-linecap="round"/><path d="M-36 50Q-36 30 0 30Q36 30 36 50" fill="#fff" stroke="#2E2545" stroke-width="3"/></svg>`;
+// S1 · mosaico de 16 piezas (hilo): una pieza no forma la imagen
+const QC=['#C6BCE2','#F9DEE3','#F5E7D6','#B7DDC9'],QL=['Historia','Síntomas','Vida cotidiana','Otras condiciones'];
+const TX=c=>30+c*188,TY=r=>90+r*130;
+add(CARD('ms',700)+`<div class="lbl" style="position:absolute;left:36px;top:28px">Un diagnóstico es un mosaico</div>`+[...Array(16)].map((_,i)=>{const r=Math.floor(i/4),c=i%4;return `<div id="mt${i}" style="position:absolute;left:${TX(c)}px;top:${TY(r)}px;width:176px;height:118px;border-radius:16px;border:4px dashed #CFC7E2;background:#fff;opacity:0"></div>`}).join('')
+ +QL.map((q,i)=>{const cx=30+(i%2)*376+182,cy=90+Math.floor(i/2)*260+124;return `<div id="ql${i}" class="pill" style="position:absolute;left:${cx}px;top:${cy}px;transform:translate(-50%,-50%);background:#fff;border:3px solid #2E2545;font-size:34px;padding:12px 16px;opacity:0">${q}</div>`}).join('')
+ +`<div id="up" class="pill" style="position:absolute;left:200px;top:626px;width:400px;text-align:center;background:#F2A3B4;border:4px solid #2E2545;font-size:46px;opacity:0">Una sola prueba</div><div id="dcl" class="pill" style="position:absolute;left:150px;top:626px;width:500px;text-align:center;background:#2E2545;color:#fff;font-size:46px;opacity:0">Diagnóstico clínico</div></div>`);
+// S2 · señales que no bastan
+const SGN=['Distraerse mucho','Olvidar pendientes','Cuesta organizarse','Cuestionario alto'];
+add(CARD('sg',760)+`<div class="lbl" style="position:absolute;left:36px;top:28px">Señales que orientan</div>`+SGN.map((s,i)=>`<div id="sgr${i}" style="position:absolute;left:24px;top:${84+i*150}px;width:752px;height:130px;border:3px solid #E3DCEF;border-radius:26px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;font:700 52px/1 Outfit;opacity:0">${s}<span id="sgq${i}" style="width:84px;height:84px;border-radius:50%;background:#F2A3B4;border:4px solid #2E2545;font:700 62px/76px Outfit;text-align:center;opacity:0">?</span></div>`).join('')+`<div id="ctx0" class="pill" style="position:absolute;left:140px;top:688px;width:520px;text-align:center;background:#2E2545;color:#fff;font-size:46px;opacity:0">Necesitan contexto</div></div>`);
+// S4 · máquina expendedora de etiquetas
+const SC=['#F9DEE3','#C6BCE2','#F5E7D6','#B7DDC9'];
+add(CARD('vd',760)+`<div style="position:absolute;left:30px;top:40px;width:430px;height:690px;border:6px solid #2E2545;border-radius:30px;background:#F3EEFA"><div style="position:absolute;left:20px;top:20px;width:386px;height:400px;border:4px solid #2E2545;border-radius:18px;background:#fff">`
+ +[0,1,2].map(r=>[0,1,2,3].map(c=>`<div style="position:absolute;left:${12+c*92}px;top:${22+r*122}px;width:80px;height:60px;border-radius:12px;background:${SC[(r+c)%4]};border:3px solid #2E2545"></div>`).join('')+`<div style="position:absolute;left:8px;top:${92+r*122}px;width:370px;height:8px;border-radius:4px;background:#2E2545"></div>`).join('')+`</div>
+ <div style="position:absolute;left:290px;top:446px;width:96px;height:96px;border-radius:50%;background:#C0392B;border:5px solid #2E2545"></div>
+ <div style="position:absolute;left:24px;top:460px;width:230px;height:16px;border-radius:8px;background:#E3DCEF"></div><div style="position:absolute;left:24px;top:496px;width:160px;height:16px;border-radius:8px;background:#E3DCEF"></div>
+ <div style="position:absolute;left:20px;top:560px;width:386px;height:100px;border-radius:18px;background:#2E2545"></div></div>
+ <div id="dt" class="pill" style="position:absolute;left:250px;top:200px;background:#F2A3B4;border:4px solid #2E2545;font-size:42px;padding:10px 22px;opacity:0">TDAH</div>
+ <div id="vq" class="pill" style="position:absolute;left:480px;top:140px;width:290px;text-align:center;white-space:normal;line-height:1.1;background:#F2A3B4;border:4px solid #2E2545;font-size:46px;padding:22px 12px;opacity:0">Conclusión rápida</div>
+ <div id="vc" class="pill" style="position:absolute;left:480px;top:520px;width:290px;text-align:center;white-space:normal;line-height:1.1;background:#B7DDC9;border:4px solid #2E2545;font-size:46px;padding:22px 12px;opacity:0">Primero comprender</div>
+ <div id="vx" style="position:absolute;left:690px;top:100px;width:84px;height:84px;border-radius:50%;background:#C0392B;border:4px solid #fff;display:flex;align-items:center;justify-content:center;opacity:0">${J.no}</div>
+ <div id="vl" style="position:absolute;left:300px;top:540px;width:170px;height:170px;opacity:0">${J.lupa}</div></div>`);
+// S5 · casilleros, persona y conclusión
+add(CARD('cb',720)+`<div class="lbl" style="position:absolute;left:36px;top:28px">Evaluación especializada</div>`+[...Array(6)].map((_,i)=>`<div id="cc${i}" style="position:absolute;left:${26+(i%3)*254}px;top:${84+Math.floor(i/3)*150}px;width:240px;height:136px;border:5px solid #2E2545;border-radius:14px;background:#F3EEFA;opacity:0"></div>`).join('')
+ +`<div id="cav" class="dot" style="left:${26+254+60}px;top:${84+8}px;width:120px;height:120px;border-color:#2E2545;opacity:0">${AV}</div><div id="cex" style="position:absolute;left:${26+254+176}px;top:76px;width:80px;height:80px;border-radius:50%;background:#C0392B;border:4px solid #fff;display:flex;align-items:center;justify-content:center;opacity:0">${J.no}</div>`
+ +['Dificultades','Recursos','Necesidades'].map((t,i)=>`<div id="cr${i}" class="pill" style="position:absolute;left:270px;top:${410+i*100}px;width:480px;text-align:center;background:${['#F9DEE3','#B7DDC9','#F5E7D6'][i]};border:4px solid #2E2545;font-size:50px;padding:16px 10px;opacity:0">${t}</div>`).join('')+`<div id="enc" class="pill" style="position:absolute;left:30px;top:452px;width:240px;text-align:center;background:#F2A3B4;border:4px solid #2E2545;font-size:42px;opacity:0">Encasillar</div></div>`);
+add(CARD('cl',680)+`<div id="et" class="pill" style="position:absolute;left:60px;top:50px;background:#F2A3B4;border:4px solid #2E2545;font-size:56px;padding:20px 40px;opacity:0">Etiqueta</div><div id="etx" style="position:absolute;left:360px;top:40px;width:96px;height:96px;border-radius:50%;background:#C0392B;border:4px solid #fff;display:flex;align-items:center;justify-content:center;opacity:0">${J.no}</div>
+ <div id="dk" style="position:absolute;left:100px;top:200px;width:600px;height:420px;border:5px solid #2E2545;border-radius:18px;background:#FBF6EC;opacity:0"><div style="position:absolute;left:0;top:50px;width:100%;text-align:center;font:700 70px/1.05 Outfit">Conclusión<br>clínica</div>${[.8,.6].map((w,i)=>`<div style="position:absolute;left:${50}px;top:${250+i*50}px;width:${w*500}px;height:14px;border-radius:7px;background:#E3DCEF"></div>`).join('')}</div>
+ <div id="sel" style="position:absolute;left:520px;top:440px;width:200px;height:200px;border-radius:50%;background:#1E9E6A;border:8px solid #2E2545;display:flex;align-items:center;justify-content:center;opacity:0"><svg width="110" height="110" viewBox="-20 -20 40 40"><path d="M-10 0L-3 8L11 -8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>`);
+add(`<div class="abs card" id="cmp" style="left:160px;top:820px;width:800px;height:210px;display:flex;align-items:center;gap:22px;padding:0 30px;opacity:0"><div class="dot" style="position:relative;width:96px;height:96px;flex:none">${AV}</div><div id="ctx" style="flex:1;font:700 46px/1.1 'Maven Pro'"></div><span id="snb" style="width:92px;height:92px;border-radius:50%;background:#2E2545;display:flex;align-items:center;justify-content:center;flex:none">${J.plane}</span></div>`);
+
+add(`<div class="abs end" id="end"><div class="abs" style="left:150px;width:840px;top:500px;text-align:center;font:700 70px/1.15 Outfit">Este video orienta y no diagnostica.</div>
+ <div class="abs" style="left:160px;top:780px;width:800px;height:600px;background:#fff;border:2px solid #E3DCEF;border-radius:28px;box-shadow:0 22px 50px rgba(56,47,81,.12);display:flex;flex-direction:column;align-items:center;padding-top:84px;gap:24px;text-align:center"><div style="font:700 78px/1 Outfit">Karen Trujillo</div><div style="font:700 44px/1.2 'Maven Pro'">Neuropsicóloga · Cancún</div><div class="pill" style="background:#E7E1F4;font-size:42px;padding:18px 34px">Cédula 11009616</div><div class="pill" style="background:#2E2545;color:#fff;font-size:40px;padding:18px 34px;margin-top:6px">psicologakarentrujillo.com.mx</div></div></div>`);
+add(`<div class="abs" id="ley" style="left:150px;top:190px;background:#fff;border:3px solid #2E2545;border-radius:999px;font:700 40px/1 'Maven Pro';padding:14px 30px;box-shadow:0 10px 24px rgba(56,47,81,.12);opacity:0">Neuropsicóloga Karen Trujillo</div>`);
+
+// ============ LÍNEA DE TIEMPO ============
+gsap.set('#world > *',{opacity:0});gsap.set('.sel',{opacity:0});
+const tl=gsap.timeline({paused:true});
+const POP=(s,t,d)=>tl.fromTo(s,{opacity:0,y:40,scale:.94},{opacity:1,y:0,scale:1,duration:d||.45,ease:CFG.POP,immediateRender:false},t);
+const OUT=(s,t)=>tl.to(s,{opacity:0,y:-60,duration:.3,ease:CFG.OUT},t);
+const IN=(s,t)=>tl.fromTo(s,{opacity:0},{opacity:1,duration:.3,immediateRender:false},t);
+let cur=-1;
+const STEP=(i,t)=>{if(cur>=0)tl.to('#st'+cur,{opacity:0,y:-20,duration:.25},t-.25);
+ tl.fromTo('#st'+i,{opacity:0,y:20},{opacity:1,y:0,duration:.35,ease:CFG.POP,immediateRender:false},t);
+ tl.to('#ticks',{y:-(i+1)*110,duration:.6,ease:CFG.MOVE},t-.25);
+ tl.fromTo('#av',{scale:.8},{scale:1,duration:.35,ease:CFG.POP,immediateRender:false},t);cur=i;};
+const TXT=(s,t,tx)=>tl.call(()=>{document.querySelector(s).innerHTML=tx;},null,t);
+const CH=(s,t)=>tl.fromTo(s,{opacity:0,scale:.3},{opacity:1,scale:1,duration:.3,ease:CFG.POP,immediateRender:false},t);
+const DRAW=(s,t,d)=>tl.to(s,{strokeDashoffset:0,duration:d||.5,ease:'power1.inOut'},t);
+
+const MT=(i,q)=>QC[(Math.floor(i/8))*2+((i%4)>>1)];
+// ESCENA 1 · HOOK — Acción: mosaico de 16 piezas vacías y una sola pieza ciruela («Una sola prueba»). Imagen final: una pieza llena.
+function escena1(){
+ STEP(0,0);POP('#ms',.2);
+ [...Array(16)].forEach((_,i)=>tl.fromTo('#mt'+i,{opacity:0,scale:.6},{opacity:1,scale:1,duration:.3,ease:CFG.POP,immediateRender:false},.4+i*.04));
+ const t=at('una sola prueba');
+ tl.to('#mt5',{backgroundColor:'#2E2545',borderStyle:'solid',duration:.3},t);CH('#up',t+.2);
+}
+// ESCENA 2 · No basta — Acción: cuatro señales (distraerse, olvidar, organizarse, cuestionario alto) con «?»; «Necesitan contexto». Imagen final: señales con «?».
+function escena2(){
+ const t0=at('no basta con distraerse');
+ OUT('#ms',t0-.3);OUT('#up',t0-.3);STEP(1,t0);POP('#sg',t0);
+ [0,1,2,3].forEach(i=>tl.fromTo('#sgr'+i,{opacity:0,x:-30},{opacity:.35,x:0,duration:.35,ease:CFG.POP,immediateRender:false},t0+.3+i*.15));
+ [['distraerse mucho',0],['olvidar pendientes',1],['dificultad para organizarse',2],['resultado alto',3]].forEach(p=>{const t=at(p[0]);tl.to('#sgr'+p[1],{opacity:1,duration:.3},t);CH('#sgq'+p[1],t+.4);});
+ CH('#ctx0',at('necesitan contexto'));
+}
+// ESCENA 3 · Integrar — Acción: el mosaico vuelve; cada cuarto toma color y nombre (Historia, Síntomas, Vida cotidiana, Otras condiciones); al integrar se unen y aparece «Diagnóstico clínico». Imagen final: mosaico unido.
+function escena3(){
+ const t0=at('para valorar el tdah');
+ OUT('#sg',t0-.3);OUT('#ctx0',t0-.3);STEP(2,t0);POP('#ms',t0);
+ tl.set('#mt5',{backgroundColor:'#fff',borderStyle:'dashed'},t0);
+ [...Array(16)].forEach((_,i)=>tl.fromTo('#mt'+i,{opacity:0},{opacity:1,duration:.3,immediateRender:false},t0+.2));
+ const Q=(q,t)=>{[...Array(16)].forEach((_,i)=>{const r=Math.floor(i/4),c=i%4,qq=(r>>1)*2+(c>>1);if(qq===q){tl.to('#mt'+i,{backgroundColor:QC[q],borderStyle:'solid',borderColor:'#2E2545',duration:.3},t+(i%4)*.05);}});CH('#ql'+q,t+.2);};
+ Q(0,at('historia de desarrollo'));Q(1,at('los sintomas'));Q(2,at('la escuela'));Q(3,at('otras condiciones'));
+ const ti=at('integrar toda');
+ [0,1,2,3].forEach(q=>tl.to('#ql'+q,{opacity:0,duration:.3},ti));
+ tl.to('[id^=mt]',{borderColor:'transparent',duration:.5},ti);
+ CH('#dcl',ti+.3);
+}
+// ESCENA 4 · Sin prisa — Acción: máquina de etiquetas; cae una «TDAH» con «Conclusión rápida»; la lupa pide «Primero comprender». Imagen final: lupa sobre la bandeja.
+function escena4(){
+ const t0=at('por eso');
+ OUT('#ms',t0-.3);OUT('#dcl',t0-.3);STEP(3,t0);POP('#vd',t0);
+ const t1=at('desconfia de las conclusiones');
+ tl.fromTo('#dt',{opacity:0,y:0,scale:.7},{opacity:1,scale:1,duration:.3,ease:CFG.POP,immediateRender:false},t1);
+ tl.to('#dt',{y:380,duration:.7,ease:'power2.in'},t1+.5);
+ tl.fromTo('#vq',{opacity:0,x:30},{opacity:1,x:0,duration:.4,ease:CFG.POP,immediateRender:false},t1+.6);CH('#vx',at('rapidas')+.2);
+ tl.to('#vl',{opacity:1,duration:.3},at('pero primero'));
+ tl.fromTo('#vc',{opacity:0,x:30},{opacity:1,x:0,duration:.4,ease:CFG.POP,immediateRender:false},at('comprender que'));
+ tl.fromTo('#vl',{y:-60},{y:0,duration:.5,ease:CFG.MOVE,immediateRender:false},at('pero primero'));
+}
+// ESCENA 5 · Responsable — Acción: persona encasillada que sale del casillero y se rodea de «Dificultades, Recursos, Necesidades»; «Etiqueta» tachada y una conclusión clínica sellada. Imagen final: sello verde.
+function escena5(){
+ const t0=at('una evaluacion especializada');
+ OUT('#vd',t0-.3);STEP(4,t0);POP('#cb',t0);
+ [0,1,2,3,4,5].forEach(i=>tl.fromTo('#cc'+i,{opacity:0,scale:.8},{opacity:1,scale:1,duration:.3,ease:CFG.POP,immediateRender:false},t0+.3+i*.08));
+ const te=at('encasillarte');CH('#cav',te-.3);CH('#cex',te+.2);CH('#enc',te+.3);
+ const tb=at('busca entender');
+ tl.to(['#cex','#enc'],{opacity:0,duration:.25},tb-.1);
+ tl.to('#cav',{left:60,top:430,scale:1.4,duration:.7,ease:CFG.MOVE},tb);
+ tl.to('[id^=cc]',{opacity:.35,duration:.4},tb);
+ ['tus dificultades','recursos','necesidades'].forEach((p,i)=>tl.fromTo('#cr'+i,{opacity:0,x:40},{opacity:1,x:0,duration:.4,ease:CFG.POP,immediateRender:false},at(p)));
+ const t2=at('el objetivo no es');
+ OUT('#cb',t2-.3);POP('#cl',t2);tl.fromTo('#et',{opacity:0,scale:.6},{opacity:1,scale:1,duration:.4,ease:CFG.POP,immediateRender:false},t2+.2);CH('#etx',at('a toda costa'));
+ tl.to('#et',{opacity:.4,duration:.3},at('a toda costa',.4));
+ const t3=at('es llegar');
+ tl.fromTo('#dk',{opacity:0,y:40},{opacity:1,y:0,duration:.45,ease:CFG.POP,immediateRender:false},t3);
+ tl.fromTo('#sel',{opacity:0,scale:2.2,rotation:-15},{opacity:1,scale:1,rotation:0,duration:.4,ease:CFG.POP,immediateRender:false},at('conclusion clinica',.2));
+}
+// ESCENA 6 · CTA — Acción: comentario que se escribe. Imagen final: aviso + datos.
+function escena6(){
+ const t0=at('que dudas tienes');
+ OUT('#cl',t0-.3);tl.to('#st4',{opacity:0,duration:.3},t0-.3);POP('#cmp',t0);
+ const tc=at('que dudas tienes',1.4);const w='Tengo una duda';[...w].forEach((c,i)=>TXT('#ctx',tc+i*.06,w.slice(0,i+1)));
+ tl.to('#snb',{backgroundColor:'#1E9E6A',duration:.2},at('en comentarios'));
+ const tF=at('comentarios',.4);
+ OUT('#cmp',tF-.1);
+ tl.to(['#av','#tlTop','#tl','#ticks'],{opacity:.25,duration:.3},tF);tl.to('#ley',{opacity:0,duration:.3},tF);
+ tl.fromTo('#end',{opacity:0,scale:.96},{opacity:1,scale:1,duration:.45,ease:CFG.POP,immediateRender:false},tF+.1);
+}
+escena1();escena2();escena3();escena4();escena5();escena6();
+tl.fromTo('#ley',{opacity:0,y:-10},{opacity:1,y:0,duration:.5,immediateRender:false},.3);
+
+// ============ SUBTÍTULO ARRIBA (palabras por venir borrosas; clave en recuadro de selección) ============
+const KEYS=new Set(['diagnostica','prueba','basta','contexto','historia','sintomas','cotidiana','integrar','conclusiones','etiqueta','comprender','encasillarte','dificultades','recursos','necesidades','responsable','diagnostico']);
+(function(){const ph=[];let cur=[];const fl=()=>{if(cur.length){ph.push(cur);cur=[];}};
+ WORDS.forEach((w,i)=>{cur.push({w:w[0],t:w[1],e:w[2]});const nx=WORDS[i+1];if(cur.length>=6||/[,.:?]$/.test(w[0])||(nx&&nx[1]-w[2]>.45))fl();});fl();
+ const C=document.getElementById('caps');
+ ph.forEach((p,i)=>{const d=document.createElement('div');d.className='ph abs';d.id='ph'+i;
+  d.innerHTML=p.map((x,j)=>{const k=KEYS.has(norm(x.w)[0]);return `<span class="${k?'k':''}" id="p${i}w${j}">${k?'<i class="hl"></i>':''}${x.w}</span>`;}).join('');C.appendChild(d);
+  const s0=p[0].t-.12,e0=i+1<ph.length?ph[i+1][0].t-.12:WORDS[WORDS.length-1][2]+.4;
+  tl.fromTo(d,{opacity:0,y:16},{opacity:1,y:0,duration:.18,immediateRender:false},s0);tl.to(d,{opacity:0,duration:.12},e0-.12);
+  p.forEach((x,j)=>{tl.fromTo('#p'+i+'w'+j,{opacity:.28,filter:'blur(7px)'},{opacity:1,filter:'blur(0px)',duration:.2,immediateRender:false},x.t);
+   if(KEYS.has(norm(x.w)[0]))tl.fromTo('#p'+i+'w'+j+' .hl',{opacity:0,scaleX:.6},{opacity:1,scaleX:1,duration:.22,ease:CFG.POP,immediateRender:false},x.t);});
+  gsap.set(d.querySelectorAll('span'),{opacity:.28,filter:'blur(7px)'});});
+})();
+window.DUR=CFG.DUR;
+window.seek=t=>{tl.time(Math.min(t,tl.duration()));};
+</script></body></html>

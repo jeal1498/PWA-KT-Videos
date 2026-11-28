@@ -1,0 +1,252 @@
+<!doctype html><html><head><meta charset="utf-8"><title>008 v2 gráficos</title>
+<style>
+@font-face{font-family:Outfit;src:url(Outfit-700-latin.woff2);font-weight:700}
+@font-face{font-family:'Maven Pro';src:url(MavenPro-700-latin.woff2);font-weight:700}
+:root{--ink:#2E2545;--lav:#C6BCE2;--lav2:#E7E1F4;--rosa:#F9DEE3;--arena:#F5E7D6;--bg:#F7F4FA;--mute:#8E86A6;--ok:#1E9E6A;--red:#C0392B}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1920px;overflow:hidden;position:relative;font-family:'Maven Pro',sans-serif;color:var(--ink);
+ background-color:var(--bg);background-image:linear-gradient(rgba(198,188,226,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(198,188,226,.28) 1px,transparent 1px);background-size:40px 40px}
+.abs{position:absolute}
+/* línea de tiempo */
+#tl{left:98px;top:0;width:4px;height:1920px;background:#DDD5EE}
+#tlTop{left:98px;top:0;width:4px;height:540px;background:var(--ink)}
+#ticks{left:92px;top:0;width:16px;height:4000px}
+#ticks i{position:absolute;left:4px;width:8px;height:3px;background:#C9C0DE}
+#av{left:68px;top:528px;width:64px;height:64px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px var(--bg)}
+.chip{left:150px;top:540px;height:44px;border-radius:22px;background:var(--ink);color:#fff;font:700 27px/44px 'Maven Pro';padding:0 22px 0 8px;white-space:nowrap;opacity:0;display:flex;align-items:center;gap:12px}
+.chip b{display:inline-block;width:46px;height:30px;line-height:30px;border-radius:15px;background:var(--lav);color:var(--ink);text-align:center;font-size:20px}
+/* subtítulo arriba */
+.ph{left:160px;width:860px;top:300px;text-align:center;font:700 62px/1.25 Outfit;opacity:0}
+.ph span{display:inline-block;margin:0 7px;position:relative;z-index:0}
+.ph span.k{padding:0 10px}
+.ph span .hl{position:absolute;left:-2px;right:-2px;top:6px;bottom:2px;background:var(--lav);border:3px solid var(--ink);z-index:-1;opacity:0}
+.ph span .hl::before,.ph span .hl::after{content:"";position:absolute;width:12px;height:12px;background:#fff;border:3px solid var(--ink)}
+.ph span .hl::before{left:-8px;top:-8px}.ph span .hl::after{right:-8px;bottom:-8px}
+/* tarjetas */
+.card{background:#fff;border:2px solid #E3DCEF;border-radius:28px;box-shadow:0 22px 50px rgba(56,47,81,.12)}
+.sc{left:0;top:0;width:1080px;height:1920px}
+.pill{border-radius:999px;font:700 30px/1 'Maven Pro';padding:14px 26px;white-space:nowrap}
+.lbl{font:700 22px/1 'Maven Pro';letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.ttl{font:700 40px/1.1 Outfit}
+.row{display:flex;align-items:center;gap:22px;height:92px;border-top:2px solid #EFEAF6;padding:0 30px;font:700 34px/1 'Maven Pro'}
+.row .ic{width:56px;height:56px;border-radius:16px;background:var(--lav2);display:flex;align-items:center;justify-content:center}
+.row .tm{margin-left:auto;color:var(--mute);font-size:26px}
+.node{display:flex;flex-direction:column;align-items:center;gap:10px;width:220px}
+.node .sq{width:120px;height:120px;border-radius:30px;background:#fff;border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 14px 30px rgba(56,47,81,.14)}
+.node .nm{font:700 34px/1 Outfit}
+.node .tg{font:700 22px/1 'Maven Pro';background:var(--lav2);border-radius:12px;padding:6px 12px}
+.ck{width:46px;height:46px;border-radius:50%;border:3px solid #CFC7E2;display:flex;align-items:center;justify-content:center;flex:none}
+.end{left:0;top:0;width:1080px;height:1920px;opacity:0}
+</style></head><body>
+<div id="tl" class="abs"></div><div id="tlTop" class="abs"></div><div id="ticks" class="abs"></div>
+<div id="av" class="abs"><svg width="38" height="38" viewBox="-20 -20 40 40"><path d="M-12 12L-14 16L-10 14L12 -8L8 -12Z" fill="#F5E7D6" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+<div id="chips"></div>
+<div id="world"></div>
+<div id="caps"></div>
+<script src="gsap.min.js"></script>
+<script src="words.js"></script>
+<script>
+// ============ ESPECIFICACIÓN ============
+// Lienzo 1080×1920 (9:16) · 30 fps · duración = fin de la última palabra + 0.1 s · audio = voz.mp3 (1.10x)
+// Estilo de las referencias (hooks virales/_referencias): cuadrícula, línea de tiempo con paso numerado, tarjetas tipo app,
+// subtítulo arriba (y 300–460) con palabra clave en recuadro de selección y palabras por venir borrosas.
+// Zonas: subtítulo y 300–460 · paso y 540 · contenido x 160–960, y 640–1420 · nada en los últimos 0.5 s.
+const CFG={FPS:30,DUR:+(WORDS[WORDS.length-1][2]+2.1).toFixed(2),POP:'back.out(1.35)',MOVE:'power3.inOut',OUT:'power2.in'};
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9ñ\s]/g,' ').split(/\s+/).filter(Boolean);
+const WN=WORDS.map(w=>norm(w[0])[0]||'');
+function at(frag,off,nth){const f=norm(frag);let c=0;
+ for(let i=0;i<=WN.length-f.length;i++){let ok=true;for(let j=0;j<f.length;j++)if(WN[i+j]!==f[j]){ok=false;break;}
+  if(ok){if((nth||0)===c)return +(WORDS[i][1]+(off||0)).toFixed(2);c++;}}
+ throw new Error('no encuentro: '+frag);}
+// ---------- íconos (SVG en línea, trazo ciruela)
+const I={
+ eye:'<svg width="34" height="34" viewBox="-20 -20 40 40"><path d="M-17 0Q0 -16 17 0Q0 16 -17 0Z" fill="none" stroke="#2E2545" stroke-width="3.5"/><circle r="5" fill="#2E2545"/></svg>',
+ pen:'<svg width="34" height="34" viewBox="-20 -20 40 40"><path d="M-12 12L-14 16L-10 14L12 -8L8 -12Z" fill="#F5E7D6" stroke="#2E2545" stroke-width="3" stroke-linejoin="round"/></svg>',
+ spin:'<svg width="34" height="34" viewBox="-20 -20 40 40"><path d="M0 0a3 3 0 0 1 6 0a6 6 0 0 1 -12 0a9 9 0 0 1 18 0a12 12 0 0 1 -24 0" fill="none" stroke="#2E2545" stroke-width="3" stroke-linecap="round"/></svg>',
+ play:'<svg width="56" height="56" viewBox="-20 -20 40 40"><path d="M-7 -11L11 0L-7 11Z" fill="#2E2545"/></svg>',
+ pause:'<svg width="56" height="56" viewBox="-20 -20 40 40"><rect x="-9" y="-11" width="6" height="22" rx="2" fill="#C0392B"/><rect x="3" y="-11" width="6" height="22" rx="2" fill="#C0392B"/></svg>',
+ grid:'<svg width="56" height="56" viewBox="-20 -20 40 40"><rect x="-13" y="-13" width="11" height="11" rx="3" fill="#C6BCE2" stroke="#2E2545" stroke-width="2.5"/><rect x="2" y="-13" width="11" height="11" rx="3" fill="#fff" stroke="#2E2545" stroke-width="2.5"/><rect x="-13" y="2" width="11" height="11" rx="3" fill="#fff" stroke="#2E2545" stroke-width="2.5"/><rect x="2" y="2" width="11" height="11" rx="3" fill="#F9DEE3" stroke="#2E2545" stroke-width="2.5"/></svg>',
+ arrow:'<svg width="56" height="56" viewBox="-20 -20 40 40"><path d="M-12 8L0 -6L12 8" fill="none" stroke="#2E2545" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M0 -6V14" stroke="#2E2545" stroke-width="4" stroke-linecap="round"/></svg>',
+ sliders:'<svg width="70" height="70" viewBox="-20 -20 40 40"><path d="M-12 -9H12M-12 0H12M-12 9H12" stroke="#2E2545" stroke-width="3" stroke-linecap="round"/><circle cx="-4" cy="-9" r="4" fill="#F9DEE3" stroke="#2E2545" stroke-width="2.5"/><circle cx="6" cy="0" r="4" fill="#C6BCE2" stroke="#2E2545" stroke-width="2.5"/><circle cx="-6" cy="9" r="4" fill="#F5E7D6" stroke="#2E2545" stroke-width="2.5"/></svg>',
+ ok:'<svg width="28" height="28" viewBox="-20 -20 40 40"><path d="M-10 0L-3 8L11 -8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ send:'<svg width="40" height="40" viewBox="-20 -20 40 40"><path d="M-14 -2L14 -12L4 14L0 2Z" fill="#fff"/></svg>',
+ q:'<svg width="60" height="60" viewBox="-20 -20 40 40"><text y="10" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="30" fill="#2E2545">?</text></svg>',
+ hand:'<svg width="70" height="70" viewBox="-20 -20 40 40"><path d="M-9 14V-4M-9 -4V-12M-3 -4V-15M3 -4V-13M9 -2V-9M-9 14H7Q11 14 11 8V-2" fill="none" stroke="#2E2545" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ lock:'<svg width="70" height="70" viewBox="-20 -20 40 40"><path d="M-7 -2V-8Q-7 -15 0 -15Q7 -15 7 -8V-2" fill="none" stroke="#2E2545" stroke-width="3.2"/><rect x="-12" y="-3" width="24" height="18" rx="4" fill="#F9DEE3" stroke="#2E2545" stroke-width="3"/><path d="M-4 3L5 6L-4 10Z" fill="#2E2545"/></svg>'};
+// ---------- pasos de la línea de tiempo
+// ---------- pasos de la línea de tiempo
+const STEPS=[['01','Tu día'],['02','Se interrumpe'],['03','Ejecutivas'],['04','La pregunta'],['05','Evaluar']];
+
+document.getElementById('chips').innerHTML=STEPS.map((s,i)=>`<div class="chip abs" id="st${i}"><b>${s[0]}</b>${s[1]}</div>`).join('');
+document.getElementById('ticks').innerHTML=[...Array(36)].map((_,i)=>`<i style="top:${i*110+30}px"></i>`).join('');
+document.head.insertAdjacentHTML('beforeend','<style>.lbl{font-size:34px!important}.ttl{font-size:52px}.chip{height:64px;font:700 40px/64px \'Maven Pro\';border-radius:32px;top:528px}.chip b{height:44px;line-height:44px;width:66px;font-size:30px;border-radius:22px}.sel{position:absolute;border:3px solid #2E2545;background:rgba(198,188,226,.3);opacity:0}.sel::before,.sel::after{content:"";position:absolute;width:14px;height:14px;background:#fff;border:3px solid #2E2545}.sel::before{left:-9px;top:-9px}.sel::after{right:-9px;bottom:-9px}.dot{position:absolute;border-radius:50%;overflow:hidden;border:4px solid #fff;box-shadow:0 8px 20px rgba(56,47,81,.18)}.tl2{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;border-radius:30px;background:#fff;border:3px solid #2E2545;font:700 44px/1 Outfit;text-align:center}</style>');
+const SV=(b,w)=>`<svg width="${w||64}" height="${w||64}" viewBox="-20 -20 40 40">${b}</svg>`;
+const K='fill="none" stroke="#2E2545" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+const KIDA=`<svg width="100%" height="100%" viewBox="-50 -50 100 100"><circle r="50" fill="#E7E1F4"/><circle cy="4" r="26" fill="#F5E7D6" stroke="#2E2545" stroke-width="3"/><path d="M-28 6Q-32 -30 0 -32Q32 -30 28 6Q26 -12 14 -16Q0 -10 -14 -18Q-26 -12 -28 6Z" fill="#8A6A4E" stroke="#2E2545" stroke-width="3" stroke-linejoin="round"/><circle cx="-9" cy="6" r="3" fill="#2E2545"/><circle cx="9" cy="6" r="3" fill="#2E2545"/><path d="M-7 15Q0 20 7 15" fill="none" stroke="#2E2545" stroke-width="3" stroke-linecap="round"/><path d="M-36 50Q-36 30 0 30Q36 30 36 50" fill="#fff" stroke="#2E2545" stroke-width="3"/></svg>`;
+
+const W=document.getElementById('world');
+const add=h=>W.insertAdjacentHTML('beforeend',h);
+const CARD=(id,h,x,w,extra)=>`<div class="abs card" id="${id}" style="left:${x||160}px;top:660px;width:${w||800}px;height:${h}px;opacity:0;${extra||''}">`;
+const PL=(id,tx,css)=>`<div id="${id}" class="pill" style="position:absolute;${css};opacity:0">${tx}</div>`;
+
+const J={
+ ok:'<svg width="40" height="40" viewBox="-20 -20 40 40"><path d="M-10 0L-3 8L11 -8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ no:'<svg width="40" height="40" viewBox="-20 -20 40 40"><path d="M-10 -10L10 10M10 -10L-10 10" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>',
+ plane:SV(`<path d="M-14 -2L14 -12L4 14L0 2Z" fill="#fff"/>`,44),
+ bell:'<svg width="70" height="70" viewBox="-20 -20 40 40"><path d="M-9 8V-2Q-9 -12 0 -12Q9 -12 9 -2V8L12 11H-12Z" fill="#F2A3B4" stroke="#2E2545" stroke-width="2.6" stroke-linejoin="round"/><circle cy="14" r="3" fill="#2E2545"/></svg>',
+ lupa:SV(`<circle cx="-3" cy="-3" r="10" fill="rgba(255,255,255,.4)" stroke="#2E2545" stroke-width="3.4"/><path d="M5 5L14 14" stroke="#2E2545" stroke-width="4" stroke-linecap="round"/>`,170)};
+const HEAD=(hair,skin,extra,bg)=>`<svg width="100%" height="100%" viewBox="-50 -50 100 100"><circle r="50" fill="${bg||'#E7E1F4'}"/><circle cy="4" r="26" fill="${skin}" stroke="#2E2545" stroke-width="3"/>${hair}<circle cx="-9" cy="6" r="3" fill="#2E2545"/><circle cx="9" cy="6" r="3" fill="#2E2545"/><path d="M-7 15Q0 20 7 15" fill="none" stroke="#2E2545" stroke-width="3" stroke-linecap="round"/>${extra||''}<path d="M-36 50Q-36 30 0 30Q36 30 36 50" fill="#fff" stroke="#2E2545" stroke-width="3"/></svg>`;
+const AV0=HEAD('<path d="M-30 30Q-38 -34 0 -34Q38 -34 30 30Q24 -10 0 -14Q-24 -10 -30 30Z" fill="#2E2545"/>','#E8C9A6','','#F9DEE3');
+// S1–S2 · agenda del día
+const TK=['Correos','Informe','Llamar','Compras'],TM=['9:00','10:00','12:00','15:00'];
+add(CARD('ag',760)+`<div class="lbl" style="position:absolute;left:36px;top:28px">Mi día</div>`+TK.map((t,i)=>`<div id="rw${i}" style="position:absolute;left:24px;top:${104+i*136}px;width:752px;height:120px;border:3px solid #E3DCEF;border-radius:24px;display:flex;align-items:center;gap:20px;padding:0 26px;opacity:0"><span style="font:700 38px/1 'Maven Pro';color:#6B6384;width:130px">${TM[i]}</span><span style="font:700 52px/1 Outfit;flex:1">${t}</span><span id="ck${i}" style="width:64px;height:64px;border-radius:16px;border:4px solid #2E2545;display:flex;align-items:center;justify-content:center;background:#fff"><span id="cv${i}" style="opacity:0;display:flex">${J.ok}</span></span></div>`).join('')
+ +`<div id="otk" style="position:absolute;left:70px;top:200px;width:620px;height:120px;background:#F9DEE3;border:4px solid #2E2545;border-radius:18px;display:flex;align-items:center;justify-content:flex-start;padding-left:40px;font:700 54px/1 Outfit;transform:rotate(3deg);box-shadow:0 10px 22px rgba(56,47,81,.2);opacity:0">Otra cosa…</div>
+ <div id="mk" class="pill" style="position:absolute;left:480px;top:30px;background:#2E2545;color:#fff;font-size:40px;opacity:0">Estás aquí</div>`
+ +['Mensaje nuevo','Llamada perdida','Recordatorio'].map((m,i)=>`<div id="bn${i}" style="position:absolute;left:${24+i*10}px;top:${96+i*150}px;width:${752-i*20}px;height:134px;background:#fff;border:4px solid #2E2545;border-radius:22px;box-shadow:0 14px 28px rgba(56,47,81,.2);display:flex;align-items:center;gap:22px;padding:0 28px;font:700 50px/1 Outfit;opacity:0">${J.bell}${m}</div>`).join('')
+ +`<div id="pdi" class="pill" style="position:absolute;left:250px;top:4px;width:500px;text-align:center;background:#F9DEE3;border:4px solid #2E2545;font-size:50px;padding:16px 10px;box-shadow:0 12px 26px rgba(56,47,81,.2);opacity:0">¿Por dónde iba?</div>
+ <div class="lbl" style="position:absolute;left:36px;top:690px">Día</div><div style="position:absolute;left:150px;top:684px;width:614px;height:42px;border-radius:21px;background:#EDE8F5"><div id="dfl" style="width:0;height:100%;border-radius:21px;background:#2E2545"></div></div></div>`);
+// S3 · malabares y esfuerzo
+const BL=[['Priorizar','#C6BCE2'],['Memoria','#F9DEE3'],['Cambiar','#F5E7D6']];
+add(CARD('jg',560)+`<div class="lbl" style="position:absolute;left:36px;top:28px">Funciones ejecutivas</div>`+BL.map((b,i)=>`<div id="bl${i}" style="position:absolute;left:${40+i*265}px;top:240px;width:190px;height:190px;border-radius:50%;background:${b[1]};border:5px solid #2E2545;display:flex;align-items:center;justify-content:center;font:700 40px/1 Outfit;opacity:0">${b[0]}</div>`).join('')+`<div style="position:absolute;left:40px;top:480px;width:720px;height:12px;border-radius:6px;background:#2E2545"></div></div>`);
+add(CARD('ef',170,160,800,'top:1250px')+[['Tarea','#B7DDC9',.16,16],['Esfuerzo','#F2A3B4',.92,92]].map((r,i)=>`<div style="position:absolute;left:30px;top:${r[3]-4+ (i?0:0)}px;font:700 42px/1 Outfit;width:220px">${r[0]}</div><div id="eb${i}" style="position:absolute;left:260px;top:${r[3]-2}px;width:${r[2]*500}px;height:50px;border-radius:25px;background:${r[1]};border:4px solid #2E2545;transform-origin:0 50%;opacity:0"></div>`).join('')+`</div>`);
+add(CARD('ex',420)+`<div class="lbl" style="position:absolute;left:36px;top:28px">Puede haber varias</div><div id="ex0" class="pill" style="position:absolute;left:50px;top:110px;width:700px;text-align:center;background:#2E2545;color:#fff;font-size:54px;padding:28px 10px;opacity:0">Puede ocurrir en TDAH</div><div id="ex1" class="pill" style="position:absolute;left:50px;top:270px;width:700px;text-align:center;background:#E7E1F4;border:4px solid #2E2545;font-size:54px;padding:28px 10px;opacity:0">Otras explicaciones</div></div>`);
+// S4 · vela y la pregunta
+add(CARD('cd',700)+`<div class="lbl" style="position:absolute;left:36px;top:28px">¿Qué te cansa?</div>
+ <div style="position:absolute;left:50px;top:610px;width:240px;height:34px;border-radius:12px;background:#2E2545"></div>
+ <div id="cdb" style="position:absolute;left:110px;top:200px;width:120px;height:410px;background:#F5E7D6;border:5px solid #2E2545;border-radius:14px 14px 6px 6px;opacity:0"></div>
+ <div id="cdf" style="position:absolute;left:140px;top:100px;width:60px;height:96px;opacity:0"><svg width="60" height="96" viewBox="-30 -50 60 96"><path d="M0 -48Q22 -14 20 12Q18 40 0 40Q-18 40 -20 12Q-22 -14 0 -48Z" fill="#E7A23B" stroke="#2E2545" stroke-width="4"/><path d="M0 -10Q10 6 8 20Q6 32 0 32Q-6 32 -8 20Q-10 6 0 -10Z" fill="#F9DEE3"/></svg></div>
+ <div id="oa" style="position:absolute;left:330px;top:84px;width:446px;height:270px;border:3px solid #E3DCEF;border-radius:26px;padding:26px 28px;font:700 50px/1.1 Outfit;opacity:0">Cantidad de cosas<div style="display:flex;gap:12px;margin-top:36px">${[...Array(8)].map(()=>`<i style="display:block;width:34px;height:34px;border-radius:8px;background:#C6BCE2;border:3px solid #2E2545"></i>`).join('')}</div></div>
+ <div id="ob" style="position:absolute;left:330px;top:384px;width:446px;height:270px;border:3px solid #E3DCEF;border-radius:26px;padding:26px 28px;font:700 50px/1.1 Outfit;opacity:0">Esfuerzo para organizarlas<svg width="390" height="70" viewBox="0 0 390 70" style="margin-top:18px"><path d="M6 36C40 -6 60 70 100 34S160 0 200 36S270 70 310 30S360 10 384 36" fill="none" stroke="#C0392B" stroke-width="8" stroke-linecap="round"/></svg></div>
+ <div id="cdq" style="position:absolute;left:210px;top:60px;width:110px;height:110px;border-radius:50%;background:#2E2545;color:#fff;font:700 84px/110px Outfit;text-align:center;opacity:0">?</div></div>`);
+// S5 · evaluar
+add(CARD('mp',280)+`<div id="mpc" style="position:absolute;left:40px;top:60px;width:160px;height:160px;border-radius:50%;background:#F2A3B4;border:5px solid #2E2545;color:#2E2545;font:700 120px/150px Outfit;text-align:center">!</div><div style="position:absolute;left:240px;top:56px;font:700 84px/1.05 Outfit">Merece<br>atención</div></div>`);
+add(CARD('ev',410,160,800,'top:990px')+[['Atención',40],['Funcionamiento ejecutivo',220]].map((r,i)=>`<div id="evr${i}" style="position:absolute;left:24px;top:${r[1]}px;width:752px;height:150px;border:3px solid #E3DCEF;border-radius:26px;display:flex;align-items:center;padding:0 30px;font:700 48px/1 Outfit;opacity:0">${r[0]}</div>`).join('')+`<div id="evl" style="position:absolute;left:610px;top:0;width:170px;height:170px;opacity:0">${J.lupa}</div></div>`);
+add(CARD('nm',560)+`<div class="lbl" style="position:absolute;left:36px;top:28px">Años de dificultades</div>`+[...Array(8)].map((_,i)=>`<div id="cl${i}" style="position:absolute;left:${36+(i%4)*190}px;top:${100+Math.floor(i/4)*200}px;width:164px;height:174px;border:4px solid #2E2545;border-radius:16px;background:#fff;overflow:hidden;opacity:0"><div style="height:46px;background:#C6BCE2;border-bottom:4px solid #2E2545"></div>${[.8,.55,.7].map(w=>`<div style="height:12px;border-radius:6px;background:#EDE8F5;width:${w*100}%;margin:16px 0 0 14px"></div>`).join('')}</div>`).join('')
+ +`<div id="nrm" style="position:absolute;left:140px;top:210px;width:520px;height:150px;border:10px solid #C0392B;border-radius:22px;background:rgba(255,255,255,.88);color:#C0392B;font:700 104px/130px Outfit;text-align:center;transform:rotate(-8deg);opacity:0">Normal</div><div id="nst" style="position:absolute;left:100px;top:276px;width:600px;height:14px;border-radius:7px;background:#2E2545;transform:rotate(-8deg);opacity:0"></div></div>`);
+add(CARD('xp',500)+`<div id="xp0" class="pill" style="position:absolute;left:100px;top:60px;width:600px;text-align:center;background:#F9DEE3;border:4px solid #2E2545;font-size:60px;padding:30px 10px;opacity:0">Tu experiencia</div>
+ <svg id="xpa" style="position:absolute;left:340px;top:200px;opacity:0" width="120" height="110" viewBox="0 0 120 110"><path d="M60 8V92M28 62L60 96L92 62" fill="none" stroke="#2E2545" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+ <div id="xp1" class="pill" style="position:absolute;left:100px;top:330px;width:600px;text-align:center;background:#B7DDC9;border:4px solid #2E2545;font-size:60px;padding:30px 10px;opacity:0">Una explicación</div></div>`);
+add(`<div class="abs card" id="cmp" style="left:160px;top:820px;width:800px;height:210px;display:flex;align-items:center;gap:22px;padding:0 30px;opacity:0"><div class="dot" style="position:relative;width:96px;height:96px;flex:none">${AV0}</div><div id="ctx" style="flex:1;font:700 46px/1.1 'Maven Pro'"></div><span id="snb" style="width:92px;height:92px;border-radius:50%;background:#2E2545;display:flex;align-items:center;justify-content:center;flex:none">${J.plane}</span></div>`);
+
+add(`<div class="abs end" id="end"><div class="abs" style="left:150px;width:840px;top:500px;text-align:center;font:700 70px/1.15 Outfit">Este video orienta y no diagnostica.</div>
+ <div class="abs" style="left:160px;top:780px;width:800px;height:600px;background:#fff;border:2px solid #E3DCEF;border-radius:28px;box-shadow:0 22px 50px rgba(56,47,81,.12);display:flex;flex-direction:column;align-items:center;padding-top:84px;gap:24px;text-align:center"><div style="font:700 78px/1 Outfit">Karen Trujillo</div><div style="font:700 44px/1.2 'Maven Pro'">Neuropsicóloga · Cancún</div><div class="pill" style="background:#E7E1F4;font-size:42px;padding:18px 34px">Cédula 11009616</div><div class="pill" style="background:#2E2545;color:#fff;font-size:40px;padding:18px 34px;margin-top:6px">psicologakarentrujillo.com.mx</div></div></div>`);
+add(`<div class="abs" id="ley" style="left:150px;top:190px;background:#fff;border:3px solid #2E2545;border-radius:999px;font:700 40px/1 'Maven Pro';padding:14px 30px;box-shadow:0 10px 24px rgba(56,47,81,.12);opacity:0">Neuropsicóloga Karen Trujillo</div>`);
+
+// ============ LÍNEA DE TIEMPO ============
+gsap.set('#world > *',{opacity:0});gsap.set('.sel',{opacity:0});
+const tl=gsap.timeline({paused:true});
+const POP=(s,t,d)=>tl.fromTo(s,{opacity:0,y:40,scale:.94},{opacity:1,y:0,scale:1,duration:d||.45,ease:CFG.POP,immediateRender:false},t);
+const OUT=(s,t)=>tl.to(s,{opacity:0,y:-60,duration:.3,ease:CFG.OUT},t);
+const IN=(s,t)=>tl.fromTo(s,{opacity:0},{opacity:1,duration:.3,immediateRender:false},t);
+let cur=-1;
+const STEP=(i,t)=>{if(cur>=0)tl.to('#st'+cur,{opacity:0,y:-20,duration:.25},t-.25);
+ tl.fromTo('#st'+i,{opacity:0,y:20},{opacity:1,y:0,duration:.35,ease:CFG.POP,immediateRender:false},t);
+ tl.to('#ticks',{y:-(i+1)*110,duration:.6,ease:CFG.MOVE},t-.25);
+ tl.fromTo('#av',{scale:.8},{scale:1,duration:.35,ease:CFG.POP,immediateRender:false},t);cur=i;};
+const TXT=(s,t,tx)=>tl.call(()=>{document.querySelector(s).innerHTML=tx;},null,t);
+const CH=(s,t)=>tl.fromTo(s,{opacity:0,scale:.3},{opacity:1,scale:1,duration:.3,ease:CFG.POP,immediateRender:false},t);
+const DRAW=(s,t,d)=>tl.to(s,{strokeDashoffset:0,duration:d||.5,ease:'power1.inOut'},t);
+
+const JUG=(id,t0,t1,d)=>{const segs=Math.max(2,2*Math.floor((t1-t0-d)/1.1));tl.to(id,{y:-190,duration:.55,yoyo:true,repeat:segs-1,ease:'sine.inOut'},t0+d);};
+// ESCENA 1 · HOOK — Acción: agenda con cuatro tareas; solo la primera se marca. Imagen final: agenda casi vacía de palomitas.
+function escena1(){
+ STEP(0,0);POP('#ag',.2);
+ [0,1,2,3].forEach(i=>tl.fromTo('#rw'+i,{opacity:0,x:-30},{opacity:1,x:0,duration:.35,ease:CFG.POP,immediateRender:false},.5+i*.25));
+ tl.to('#ck0',{backgroundColor:'#1E9E6A',duration:.2},at('terminaste agotado'));tl.to('#cv0',{opacity:1,duration:.2},at('terminaste agotado'));
+ tl.to('#dfl',{width:'35%',duration:2.6,ease:'power1.inOut'},.8);
+ tl.to(['#rw2','#rw3'],{opacity:.45,duration:.3},at('ni la mitad'));
+}
+// ESCENA 2 · Se interrumpe — Acción: «Otra cosa…» se atraviesa, llegan avisos que tapan la lista; al volver las tareas están revueltas y «¿Por dónde iba?». Imagen final: día lleno y tareas revueltas.
+function escena2(){
+ const t0=at('abres tu agenda');
+ STEP(1,t0);tl.to(['#rw2','#rw3'],{opacity:1,duration:.3},t0);
+ CH('#mk',t0+.3);
+ const t1=at('recuerdas otra actividad');tl.to('#dfl',{width:'55%',duration:.8},t1);
+ tl.fromTo('#otk',{opacity:0,y:-60,rotation:3},{opacity:1,y:0,rotation:3,duration:.45,ease:CFG.POP,immediateRender:false},t1);
+ tl.to('#mk',{top:226,left:470,duration:.5,ease:CFG.MOVE},at('comienzas a hacerla'));
+ const t2=at('aparece un mensaje');tl.to('#dfl',{width:'78%',duration:.8},t2);
+ [0,1,2].forEach(i=>tl.fromTo('#bn'+i,{opacity:0,y:-120},{opacity:1,y:0,duration:.4,ease:CFG.POP,immediateRender:false},t2+i*.35));
+ const t3=at('cuando vuelves a tu lista');
+ [0,1,2].forEach(i=>OUT('#bn'+i,t3-.2+i*.08));OUT('#otk',t3);OUT('#mk',t3);
+ tl.to('#rw0',{y:272,duration:.5,ease:CFG.MOVE},t3+.2);tl.to('#rw2',{y:-272,duration:.5,ease:CFG.MOVE},t3+.2);tl.to('#rw1',{y:272,duration:.5,ease:CFG.MOVE},t3+.3);tl.to('#rw3',{y:-272,duration:.5,ease:CFG.MOVE},t3+.3);
+ tl.fromTo('#pdi',{opacity:0,scale:.6},{opacity:1,scale:1,duration:.4,ease:CFG.POP,immediateRender:false},at('ya olvidaste'));
+ tl.to('#dfl',{width:'100%',duration:1.6,ease:'power1.inOut'},at('pasando el dia',-.4));
+}
+// ESCENA 3 · Giro — Acción: tres pelotas (Priorizar, Memoria, Cambiar) que rebotan; una cae y el esfuerzo crece frente a una tarea corta; luego «Puede ocurrir en TDAH» y «Otras explicaciones». Imagen final: ambas etiquetas.
+function escena3(){
+ const t0=at('organizar actividades requiere');
+ OUT('#ag',t0-.3);OUT('#pdi',t0-.3);STEP(2,t0);POP('#jg',t0);
+ [0,1,2].forEach(i=>tl.fromTo('#bl'+i,{opacity:0,scale:.4},{opacity:1,scale:1,duration:.4,ease:CFG.POP,immediateRender:false},t0+.3+i*.2));
+ const td=at('presentan dificultades');
+ JUG('#bl0',t0+1.1,td,0);JUG('#bl1',t0+1.1,td+3,.2);JUG('#bl2',t0+1.1,td+3,.4);
+ tl.to('#bl0',{y:50,rotation:-25,backgroundColor:'#F2A3B4',duration:.5,ease:'power2.in'},td);
+ POP('#ef',at('cuando estas habilidades'));
+ tl.fromTo('#eb0',{opacity:0,scaleX:.1},{opacity:1,scaleX:1,duration:.4,immediateRender:false},at('sencillas'));
+ tl.fromTo('#eb1',{opacity:0,scaleX:.05},{opacity:1,scaleX:1,duration:1.2,ease:'power2.out',immediateRender:false},at('exigir mucho esfuerzo'));
+ const t1=at('esto puede ocurrir');
+ OUT('#jg',t1-.3);OUT('#ef',t1-.3);POP('#ex',t1-.1);
+ tl.fromTo('#ex0',{opacity:0,y:30},{opacity:1,y:0,duration:.4,ease:CFG.POP,immediateRender:false},t1);
+ tl.fromTo('#ex1',{opacity:0,y:30},{opacity:1,y:0,duration:.4,ease:CFG.POP,immediateRender:false},at('otras explicaciones'));
+}
+// ESCENA 4 · La pregunta — Acción: una vela que se consume mientras se resaltan «Cantidad de cosas» y «Esfuerzo para organizarlas». Imagen final: vela corta y «?».
+function escena4(){
+ const t0=at('vale la pena');
+ OUT('#ex',t0-.3);STEP(3,t0);POP('#cd',t0);
+ tl.fromTo('#cdb',{opacity:0},{opacity:1,duration:.3,immediateRender:false},t0+.2);tl.fromTo('#cdf',{opacity:0},{opacity:1,duration:.3,immediateRender:false},t0+.3);
+ tl.to('#cdf',{y:6,duration:.18,yoyo:true,repeat:40,ease:'sine.inOut'},t0+.4);
+ tl.fromTo('#oa',{opacity:0,x:30},{opacity:.35,x:0,duration:.35,ease:CFG.POP,immediateRender:false},t0+.5);tl.fromTo('#ob',{opacity:0,x:30},{opacity:.35,x:0,duration:.35,ease:CFG.POP,immediateRender:false},t0+.7);
+ const ta=at('cantidad de cosas');
+ tl.to('#oa',{opacity:1,backgroundColor:'#F3EEFA',duration:.3},ta);tl.to('#cdb',{height:290,top:320,duration:1.4,ease:'power1.inOut'},ta);tl.to('#cdf',{top:220,duration:1.4,ease:'power1.inOut'},ta);
+ const tb=at('esfuerzo constante');
+ tl.to('#oa',{opacity:.35,duration:.3},tb-.2);tl.to('#ob',{opacity:1,backgroundColor:'#FDEFF2',duration:.3},tb);tl.to('#cdb',{height:130,top:480,duration:1.6,ease:'power1.inOut'},tb);tl.to('#cdf',{top:380,duration:1.6,ease:'power1.inOut'},tb);
+ CH('#cdq',at('organizarlas'));
+}
+// ESCENA 5 · Cierre — Acción: «Merece atención»; lupa que recorre Atención y Funcionamiento ejecutivo; calendarios con sello «Normal» tachado; «Tu experiencia» → «Una explicación». Imagen final: experiencia → explicación.
+function escena5(){
+ const t0=at('si este patron');
+ OUT('#cd',t0-.3);STEP(4,t0);POP('#mp',t0);tl.to('#mpc',{scale:1.12,duration:.25,yoyo:true,repeat:5},at('merece atencion'));
+ const t1=at('una evaluacion especializada');
+ POP('#ev',t0+.9);[0,1].forEach(i=>tl.fromTo('#evr'+i,{opacity:0,x:-30},{opacity:.4,x:0,duration:.35,ease:CFG.POP,immediateRender:false},t0+1.2+i*.15));
+ tl.fromTo('#evl',{opacity:0,y:0},{opacity:1,duration:.3,immediateRender:false},t1);
+ tl.to('#evr0',{opacity:1,duration:.25},at('tu atencion'));tl.to('#evl',{y:170,duration:.6,ease:CFG.MOVE},at('funcionamiento ejecutivo',-.2));tl.to('#evr1',{opacity:1,duration:.25},at('funcionamiento ejecutivo'));
+ const t2=at('no hay que normalizar');
+ OUT('#mp',t2-.3);OUT('#ev',t2-.3);OUT('#evl',t2-.3);POP('#nm',t2);
+ [...Array(8)].forEach((_,i)=>tl.fromTo('#cl'+i,{opacity:0,scale:.6},{opacity:1,scale:1,duration:.3,ease:CFG.POP,immediateRender:false},t2+.3+i*.12));
+ tl.fromTo('#nrm',{opacity:0,scale:1.6,rotation:-8},{opacity:1,scale:1,rotation:-8,duration:.35,ease:CFG.POP,immediateRender:false},at('anos de dificultades'));
+ tl.fromTo('#nst',{opacity:0,scaleX:0},{opacity:1,scaleX:1,duration:.4,immediateRender:false},at('sin intentar'));
+ const t3=at('tu experiencia tambien');
+ OUT('#nm',t3-.3);POP('#xp',t3);
+ tl.fromTo('#xp0',{opacity:0,y:30},{opacity:1,y:0,duration:.4,ease:CFG.POP,immediateRender:false},t3+.1);
+ tl.fromTo('#xpa',{opacity:0},{opacity:1,duration:.3,immediateRender:false},at('merece una'));
+ tl.fromTo('#xp1',{opacity:0,y:30},{opacity:1,y:0,duration:.4,ease:CFG.POP,immediateRender:false},at('explicacion'));
+}
+// ESCENA 6 · CTA — Acción: comentario que se escribe. Imagen final: aviso + datos.
+function escena6(){
+ const t0=at('te identificaste');
+ OUT('#xp',t0-.3);tl.to('#st4',{opacity:0,duration:.3},t0-.3);POP('#cmp',t0);
+ const tc=at('te identificaste',1.4);const w='Así termina mi día';[...w].forEach((c,i)=>TXT('#ctx',tc+i*.05,w.slice(0,i+1)));
+ tl.to('#snb',{backgroundColor:'#1E9E6A',duration:.2},at('alguien que pueda'));
+ const tF=at('entenderla',.4);
+ OUT('#cmp',tF-.1);
+ tl.to(['#av','#tlTop','#tl','#ticks'],{opacity:.25,duration:.3},tF);tl.to('#ley',{opacity:0,duration:.3},tF);
+ tl.fromTo('#end',{opacity:0,scale:.96},{opacity:1,scale:1,duration:.45,ease:CFG.POP,immediateRender:false},tF+.1);
+}
+escena1();escena2();escena3();escena4();escena5();escena6();
+tl.fromTo('#ley',{opacity:0,y:-10},{opacity:1,y:0,duration:.5,immediateRender:false},.3);
+
+// ============ SUBTÍTULO ARRIBA (palabras por venir borrosas; clave en recuadro de selección) ============
+const KEYS=new Set(['agotado','mitad','mensaje','olvidaste','ejecutivas','priorizar','esfuerzo','explicaciones','cansado','cantidad','organizarlas','atencion','normalizar','explicacion','experiencia']);
+(function(){const ph=[];let cur=[];const fl=()=>{if(cur.length){ph.push(cur);cur=[];}};
+ WORDS.forEach((w,i)=>{cur.push({w:w[0],t:w[1],e:w[2]});const nx=WORDS[i+1];if(cur.length>=6||/[,.:?]$/.test(w[0])||(nx&&nx[1]-w[2]>.45))fl();});fl();
+ const C=document.getElementById('caps');
+ ph.forEach((p,i)=>{const d=document.createElement('div');d.className='ph abs';d.id='ph'+i;
+  d.innerHTML=p.map((x,j)=>{const k=KEYS.has(norm(x.w)[0]);return `<span class="${k?'k':''}" id="p${i}w${j}">${k?'<i class="hl"></i>':''}${x.w}</span>`;}).join('');C.appendChild(d);
+  const s0=p[0].t-.12,e0=i+1<ph.length?ph[i+1][0].t-.12:WORDS[WORDS.length-1][2]+.4;
+  tl.fromTo(d,{opacity:0,y:16},{opacity:1,y:0,duration:.18,immediateRender:false},s0);tl.to(d,{opacity:0,duration:.12},e0-.12);
+  p.forEach((x,j)=>{tl.fromTo('#p'+i+'w'+j,{opacity:.28,filter:'blur(7px)'},{opacity:1,filter:'blur(0px)',duration:.2,immediateRender:false},x.t);
+   if(KEYS.has(norm(x.w)[0]))tl.fromTo('#p'+i+'w'+j+' .hl',{opacity:0,scaleX:.6},{opacity:1,scaleX:1,duration:.22,ease:CFG.POP,immediateRender:false},x.t);});
+  gsap.set(d.querySelectorAll('span'),{opacity:.28,filter:'blur(7px)'});});
+})();
+window.DUR=CFG.DUR;
+window.seek=t=>{tl.time(Math.min(t,tl.duration()));};
+</script></body></html>
