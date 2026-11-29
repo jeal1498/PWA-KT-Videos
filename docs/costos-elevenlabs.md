@@ -1,8 +1,4 @@
-# Memoria del repo
-
-Datos medidos que conviene recordar entre sesiones. Una sección por tema; actualizar cuando cambien.
-
-## Costo de ElevenLabs (medido el 29 nov 2026)
+# Costo de ElevenLabs (medido el 29 nov 2026)
 
 - Plan Starter: 39,781 créditos por ciclo; renueva el 12 de cada mes. La API muestra US$6, pero la banca de Eduardo cobra **US$7** al mes.
 - Los hooks virales 001 a 030 (voces del 27 nov, 32 generaciones) gastaron 14,152 créditos: **~470 por video** (~440 por generación).

@@ -60,20 +60,17 @@ def ordenar():
     for mes, lst in por_mes.items():
         for k, (d, h, o, id_, ruta, g) in enumerate(sorted(lst), 1):
             nombre = os.path.basename(ruta).split(" - ", 1)[1]
-            if h: nombre = slug(g) or nombre
             cambios[ruta] = (f"{mes}/{k:02d} - {nombre}", os.path.basename(ruta))
     tmp = {}
     for ruta, (nuevo, _) in cambios.items():
         if ruta != nuevo:
             t = os.path.join(RAIZ, os.path.dirname(ruta), f".tmp-{abs(hash(ruta))}"); os.rename(os.path.join(RAIZ, ruta), t); tmp[nuevo] = t
     for nuevo, t in tmp.items(): os.rename(t, os.path.join(RAIZ, nuevo))
-    cal, tab = leer(CAL), leer(TAB)
+    cal = leer(CAL)
     for ruta, (nuevo, viejo_base) in cambios.items():
         if ruta == nuevo: continue
         cal = cal.replace(f"[{ruta}](./{urllib.parse.quote(ruta)}/)", f"[{nuevo}](./{urllib.parse.quote(nuevo)}/)")
-        tab = tab.replace("/main/" + urllib.parse.quote(ruta) + "/", "/main/" + urllib.parse.quote(nuevo) + "/")
-        tab = re.sub(r"^\| " + re.escape(viejo_base) + r"(?= )", "| " + os.path.basename(nuevo), tab, flags=re.M)
-    escribir(CAL, cal); escribir(TAB, tab); print(f"ordenar: {sum(1 for r,(n,_) in cambios.items() if r != n)} carpetas renumeradas")
+    escribir(CAL, cal); print(f"ordenar: {sum(1 for r,(n,_) in cambios.items() if r != n)} carpetas renumeradas")
 
 
 def bonita(d): return f"{DIAS[d.weekday()]} {d.day} {MESES[d.month - 1]} {d.year}"

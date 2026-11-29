@@ -24,7 +24,7 @@ if [ -f voz.mp3 ]; then
 else
   mv -f render.mp4 master.mp4
 fi
-bash "$SK/scripts/portada_primer_cuadro.sh" master.mp4 portada.png final.mp4
+bash "$SK/scripts/portada.sh" primer-cuadro master.mp4 portada.png final.mp4
 if [ $(stat -c %s final.mp4) -gt 62914560 ]; then  # >60 MB: recomprimir (el de 1080p con foto sale ≈87 MB)
   ffmpeg -v error -y -i final.mp4 -c:v libx264 -preset medium -crf 28 -c:a copy -movflags +faststart final-l.mp4 && mv final-l.mp4 final.mp4
 fi

@@ -8,7 +8,7 @@ description: "Escribir guiones para los videos de Karen Trujillo, neuropsicólog
 Un lote son 5 guiones (3 en el primer lote o si cambia la receta). Karen los aprueba **juntos** en un solo mensaje: es la aprobación 1 de 2 del flujo; la 2 es el lote terminado (skill `videos-karen`). Por eso cada guion tiene que llegar listo para producir.
 
 ## Antes de escribir
-1. `git pull` y leer `docs/pendientes.md`: qué v2 faltan y qué fechas siguen.
+1. `git pull` y leer `parte.md`: qué v2 faltan y qué fechas siguen.
 2. `python3 -I .claude/skills/videos-karen/scripts/calendario.py fechas 10`: los días libres y si son **sin cara** (v2, voz clonada) o **con Karen** (ella graba).
 3. Para cada v2, leer el `guion.md` del original y de las otras v2 del mismo tema para **no repetir gancho, ejemplos ni estructura**.
 4. Elegir el orden de forma que dos videos del mismo tema no queden en días seguidos.
