@@ -3,7 +3,7 @@
 Para todo hook viral (fuentes en `docs/hooks-virales/fuentes/NNN/`; el video final va en la carpeta de su mes). Karen **no sale**: voz en off clonada (ElevenLabs) y gráficos a **pantalla completa**.
 
 ## Receta vigente: estilo de referencias (aprobada con el 008 v2, 27 nov 2026)
-Desde el 008 v2, todos los hooks siguientes usan este estilo. Las referencias están en `docs/hooks-virales/_referencias/`, con un `README.md`. La plantilla es `plantilla-hooks/index.html` (= `hooks virales/008 - …/graficos/index.html`) y `nuevo-hook.sh` la copia. El estilo ilustrado anterior (001–007) quedó en `plantilla-hooks-v1/` y solo se usa si lo piden.
+Desde el 008 v2, todos los hooks siguientes usan este estilo. Las referencias están en `editor-ia/referencias/sin-cara/`, con un `README.md`. La plantilla es `plantilla-hooks/index.html` (= `hooks virales/008 - …/graficos/index.html`) y `nuevo-hook.sh` la copia. El estilo ilustrado anterior (001–007) quedó en `plantilla-hooks-v1/` y solo se usa si lo piden.
 - **Fondo:** cuadrícula fina lavanda sobre `#F7F4FA`. Paleta de Karen: ciruela `#2E2545`, lavanda, rosa, arena; verde `#1E9E6A` solo para «hecho» y rojo `#C0392B` solo para pausa o alerta.
 - **Línea de tiempo:** línea vertical a la izquierda (x 100) con avatar y chip de paso numerado (`01 La tarea` … `05 Qué hacer`), uno por bloque del guion. Las marcas de la línea suben en cada cambio de paso.
 - **Subtítulo arriba** (y 300–460, Outfit 62): frases de ≤6 palabras. Las palabras dichas se ven nítidas y las que siguen aparecen borrosas; la palabra clave va en un recuadro de selección lavanda con esquinas. No hay subtítulo abajo.

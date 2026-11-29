@@ -5,7 +5,7 @@
 | `pendientes.md` | Lo que falta: siguiente número, días libres, avance de las v2 y temas abiertos |
 | `plan-contenido-30-dias.md` | Plan de 30 días (12 oct 2026); puede traer precios y duraciones viejos: revisar con Karen |
 | `historia.md` | Todo lo anterior al 30 oct 2026 en un solo archivo: `memory.md`, el `SKILL.md` anterior, el README de las v2 sin cara y los lotes 1 a 3 |
-| `hooks-virales/` | Fuentes de cada hook (`fuentes/NNN/`: guion, voz, tiempos, gráficos), `_referencias/` y `PLANTILLA-DISTRIBUCION.md` |
+| `hooks-virales/` | Fuentes de cada hook (`fuentes/NNN/`: guion, voz, tiempos, gráficos), y `PLANTILLA-DISTRIBUCION.md` (las referencias están en `editor-ia/`) |
 
 ## Reorganización del 30 oct 2026
 
