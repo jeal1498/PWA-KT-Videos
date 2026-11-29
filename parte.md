@@ -39,6 +39,7 @@
 - Hooks virales: 015 a 020 aprobados y guardados (portadas «¿Te mira a los ojos? Eso no descarta», «Evita, repite o prefiere estar solo», «Tienes 30 años y apenas lo descubres», «Quieres empezar. No consigues», «Cinco horas en lo que amas», «Dos semanas para entregar»; ≈64–70 s, bucle).
 - Hooks virales (28 nov, Eduardo): regla para todos los hooks nuevos: leyenda fija «Neuropsicóloga Karen Trujillo» durante el video y cierre de texto (sin avatar) con «Karen Trujillo», «Neuropsicóloga · Cancún» (sin «clínica»), cédula 11009616 y web; el video dura 2.1 s más que la voz para que el cierre se lea. Quedó en `references/hooks-virales.md` y en la plantilla `plantilla-hooks/`. Del 008 al 014 ya la llevan.
 - Todo cambio a `parte.md` se guarda directo en `main` (Karen).
+- Editor IA (29 nov 2026): carpeta `editor-ia/` con `referencias/con-cara/`, `referencias/sin-cara/` (ref-1 y ref-2 movidas ahí) y `brutos/` (fuera de Git), adaptada del video de referencia. Antes de producir se lee la referencia del tipo y se dice qué se toma. Va en la rama de la sesión `ccr-5bfe71c7-bwg39z`, aún no en `main`.
 
 ## … Falta
 - Karen tiene que grabar el 40 (Cambios de rutina): no vino en Drive. Después: estilo del 36, fecha con `calendario.py` y `guardar.sh`.
@@ -49,6 +50,7 @@
 - Hooks virales 031 a 040: generar la voz con la receta cuando haya créditos (Starter no alcanzó para los 40; Eduardo los dejó pendientes).
 - Hooks virales 031 a 040: antes de animar, comparar la duración de `voz.mp3` con el fin de `words.json` (en 023 y 025 había ≈1.4 s de desfase); si pasa, corregir con una transcripción nueva.
 - Hooks virales: faltan los gráficos del 031 al 040 (receta del 008 v2: estilo de referencias, textos ≥40 px, leyenda fija y cierre con datos de Karen). Del 001 al 007 se quedan como están (estilo ilustrado), decidió Eduardo el 27 nov. Con 1.10x, 25 de las 30 voces pasan de 60 s (hasta 71 s en el 009): decidir si se recortan guiones.
+- Referencias con cara: Eduardo pasa de 3 a 5 mp4 para `editor-ia/referencias/con-cara/` (hoy vacía).
 
 ## ✗ No tocar
 - Diagnosticar o decir que algo «cura»: el contenido orienta, no diagnostica.
