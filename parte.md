@@ -39,7 +39,7 @@
 - Hooks virales: 015 a 020 aprobados y guardados (portadas «¿Te mira a los ojos? Eso no descarta», «Evita, repite o prefiere estar solo», «Tienes 30 años y apenas lo descubres», «Quieres empezar. No consigues», «Cinco horas en lo que amas», «Dos semanas para entregar»; ≈64–70 s, bucle).
 - Hooks virales (28 nov, Eduardo): regla para todos los hooks nuevos: leyenda fija «Neuropsicóloga Karen Trujillo» durante el video y cierre de texto (sin avatar) con «Karen Trujillo», «Neuropsicóloga · Cancún» (sin «clínica»), cédula 11009616 y web; el video dura 2.1 s más que la voz para que el cierre se lea. Quedó en `references/hooks-virales.md` y en la plantilla `plantilla-hooks/`. Del 008 al 014 ya la llevan.
 - Todo cambio a `parte.md` se guarda directo en `main` (Karen).
-- Editor IA (29 nov 2026): carpeta `editor-ia/` con `referencias/con-cara/`, `referencias/sin-cara/` (ref-1 y ref-2 movidas ahí) y `brutos/` (fuera de Git), adaptada del video de referencia. Antes de producir se lee la referencia del tipo y se dice qué se toma. Va en la rama de la sesión `ccr-5bfe71c7-bwg39z`, aún no en `main`.
+- Editor IA (29 nov 2026): carpeta `editor-ia/` con `referencias/con-cara/`, `referencias/sin-cara/` (ref-1 y ref-2 movidas ahí) y `brutos/` (fuera de Git), adaptada del video de referencia. Antes de producir se lee la referencia del tipo y se dice qué se toma.
 
 ## … Falta
 - Karen tiene que grabar el 40 (Cambios de rutina): no vino en Drive. Después: estilo del 36, fecha con `calendario.py` y `guardar.sh`.
