@@ -10,6 +10,7 @@ Repo privado con los videos de Karen Trujillo, neuropsicóloga clínica en Canc�
 - **Clínico:** orienta, no diagnostica. Nunca decir que algo «cura» ni diagnosticar por video.
 - **Drive:** nunca usar `list_recent_files` (trae documentos de pacientes).
 - **Memoria:** datos medidos (costo de ElevenLabs, etc.) en `memory.md`; agregar ahí lo nuevo que convenga recordar; todo cambio a `memory.md` se guarda directo en `main`.
+- **Referencias:** `editor-ia/` (leer `LEEME.md`): antes de producir, leer `referencias/con-cara/` o `referencias/sin-cara/` según el tipo y decir en una línea qué se toma; las nuevas las pasa Eduardo como mp4. Los brutos de Karen no van a Git.
 - **Historia:** decisiones y lecciones anteriores en `docs/historia.md`; índice en `docs/README.md`.
 
 ## Preferencias de Eduardo y Karen
@@ -42,7 +43,7 @@ Solo lo vigente, una línea por preferencia. La historia completa está en `docs
 - Hooks virales (14 nov 2026): distribución de `PLANTILLA-DISTRIBUCION.md`, fondo degradado lavanda-rosa, subtítulos del 36 y nada vacío ni encimado; receta en `videos-karen/references/hooks-virales.md`. Sin video de Karen, solo previa.
 - Hooks virales (27 nov 2026, 001 v4 aprobado): sin Karen, gráficos a pantalla completa y la instrucción de Eduardo para cada video (acciones por bloque, ≤4 palabras, analogías literales, escala, persistencia, sincronía, zonas seguras, escenas modulares); en `references/hooks-virales.md`.
 - Hooks virales (27 nov 2026): cada video lleva elementos gráficos nuevos; no repetir dibujos ni metáforas de los anteriores (lista en `references/hooks-virales.md`).
-- Hooks virales (27 nov 2026, Eduardo): desde el 008 v2, todos los hooks usan el estilo de los videos de referencia (`docs/hooks-virales/_referencias/`): cuadrícula, línea de tiempo con pasos numerados, subtítulo arriba con palabra clave resaltada, tarjetas tipo app e hilo continuo. Receta en `references/hooks-virales.md` y plantilla en `plantilla-hooks/`.
+- Hooks virales (27 nov 2026, Eduardo): desde el 008 v2, todos los hooks usan el estilo de los videos de referencia (`editor-ia/referencias/sin-cara/`): cuadrícula, línea de tiempo con pasos numerados, subtítulo arriba con palabra clave resaltada, tarjetas tipo app e hilo continuo. Receta en `references/hooks-virales.md` y plantilla en `plantilla-hooks/`.
 - Hooks virales (28 nov 2026, Eduardo): textos grandes, ninguno menor a 40 px (rótulos ≥34): se ven en TikTok/Reels/Shorts por adultos que pueden usar lentes. Regla en `references/hooks-virales.md`.
 - Hooks virales (28 nov 2026, Eduardo): leyenda fija «Neuropsicóloga Karen Trujillo» durante el video y cierre de texto con nombre, especialidad, cédula 11009616 y web, sin avatar; aplicado del 008 al 011 y a los siguientes (receta en `references/hooks-virales.md`).
 - Carpetas (28 nov 2026, Eduardo): cada video va dentro de su mes de subida, `MM-AA Mes/NN - Nombre/` (hooks virales incluidos); `guardar.sh` lo hace solo con `calendario.py destino`.

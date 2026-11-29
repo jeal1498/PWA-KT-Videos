@@ -8,6 +8,7 @@ Videos de marca personal de la neuropsicóloga clínica Karen Trujillo (Cancún)
 |---|---|
 | `10-26 Octubre/`, `11-26 Noviembre/`, `12-26 Diciembre/` | Los videos, cada uno en `NN - Nombre/` con `video.mp4`, `portada.png` y `copy.md`. `NN` es el orden de subida dentro del mes (desde 01). |
 | `docs/` | Documentación (índice en `docs/README.md`), `historia.md`, pendientes y `hooks-virales/` (fuentes de cada hook en `fuentes/NNN/`: guion, voz, tiempos y gráficos; referencias y plantilla). |
+| `editor-ia/` | Flujo de referencias: `referencias/con-cara/` y `referencias/sin-cara/` (mp4 de estilo) y `brutos/` (grabaciones de Karen, fuera de Git). Ver `editor-ia/LEEME.md`. |
 | `calendario.md` | Fecha y estado de cada video y el orden de publicación de los hooks. El `#` es el ID fijo de cada video (01 a 40; hooks 001 a 040). |
 | `parte.md` | Lo decidido, lo que falta y lo que no se toca. |
 | `index.html` y `data.json` | Página del calendario y sus datos. |
