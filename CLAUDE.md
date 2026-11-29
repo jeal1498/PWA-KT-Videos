@@ -9,6 +9,7 @@ Repo privado con los videos de Karen Trujillo, neuropsicóloga clínica en Canc�
 - **Git:** `git pull` antes de trabajar. Lo aprobado se guarda con `guardar.sh` en un solo commit y push a `main` (o a la rama de la sesión, si se asignó una). Ningún archivo de más de 95 MB.
 - **Clínico:** orienta, no diagnostica. Nunca decir que algo «cura» ni diagnosticar por video.
 - **Drive:** nunca usar `list_recent_files` (trae documentos de pacientes).
+- **Memoria:** datos medidos (costo de ElevenLabs, etc.) en `memory.md`; agregar ahí lo nuevo que convenga recordar.
 - **Historia:** decisiones y lecciones anteriores en `docs/historia.md`; índice en `docs/README.md`.
 
 ## Preferencias de Eduardo y Karen
