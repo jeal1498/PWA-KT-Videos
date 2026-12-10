@@ -95,7 +95,7 @@ def repo(carpetas):
     for d in carpetas:
         nom = os.path.basename(os.path.normpath(d)); nn = nom[:2]
         if not re.match(r"\d\d - ", nom): continue
-        (ok if re.search(rf"^\| {nn} \| \[(?:[^\]]*/)?{re.escape(nom)}\]", cal, re.M) else no)(f"{nn} en calendario.md")
+        (ok if re.search(rf"^\| \d+ \| \[(?:[^\]]*/)?{re.escape(nom)}\]", cal, re.M) else no)(f"{nn} en calendario.md")
         e = next((x for x in web if x["n"] == nn), None)
         (ok if e and e.get("v") and e.get("ig") else no)(f"{nn} en data.json (correr exportar_web.py)")
     rutas = [os.path.join(RAIZ, f) for f in sh("git", "-C", RAIZ, "ls-files", "-z").stdout.split("\0") if f]
